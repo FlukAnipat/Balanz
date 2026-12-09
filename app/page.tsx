@@ -1,5 +1,5 @@
-import { BalanzApp } from "@/features/balanz/balanz-app";
+import { AuthBoundary } from "@/features/auth/auth-boundary";
 
 export default function Home() {
-  return <BalanzApp/>;
+  return <AuthBoundary/>;
 }

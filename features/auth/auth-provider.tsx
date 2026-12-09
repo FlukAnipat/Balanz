@@ -1,0 +1,73 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import { getSupabaseBrowser } from "@/lib/supabase/browser";
+
+type AuthContextValue = {
+  client: SupabaseClient | null;
+  session: Session | null;
+  loading: boolean;
+  recovering: boolean;
+  guest: boolean;
+  authError: string;
+  enterGuest: () => void;
+  leaveGuest: () => void;
+  completeRecovery: () => void;
+  signOut: () => Promise<void>;
+};
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [client, setClient] = useState<SupabaseClient | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [recovering, setRecovering] = useState(false);
+  const [guest, setGuest] = useState(false);
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+    let revision = 0;
+    let supabase: SupabaseClient | null = null;
+    try { supabase = getSupabaseBrowser(); }
+    catch { setAuthError("การตั้งค่า Supabase ไม่ถูกต้อง กรุณาตรวจ URL และ publishable key"); }
+    setClient(supabase);
+    if (!supabase) { setLoading(false); return; }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!mounted) return;
+      revision++;
+      setSession(nextSession);
+      setLoading(false);
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      if (event === "SIGNED_OUT") { setRecovering(false); setGuest(false); }
+      if (nextSession) setGuest(false);
+    });
+    const startedAt = revision;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted || revision !== startedAt) return;
+      if (error) setAuthError("ตรวจสถานะบัญชีไม่ได้ ลองโหลดหน้าใหม่หรือเข้าสู่ระบบอีกครั้ง");
+      setSession(data.session);
+      setLoading(false);
+    }).catch(() => { if (mounted) { setAuthError("เชื่อมต่อบริการบัญชีไม่ได้"); setLoading(false); } });
+    return () => { mounted = false; subscription.unsubscribe(); };
+  }, []);
+
+  async function signOut() {
+    if (!client) { setGuest(false); return; }
+    const { error } = await client.auth.signOut({ scope: "local" });
+    if (error) throw new Error("ออกจากระบบไม่สำเร็จ กรุณาตรวจการเชื่อมต่อและลองใหม่");
+    setSession(null); setGuest(false); setRecovering(false);
+  }
+  return <AuthContext.Provider value={{
+    client, session, loading, recovering, guest, authError,
+    enterGuest: () => setGuest(true), leaveGuest: () => setGuest(false),
+    completeRecovery: () => setRecovering(false), signOut,
+  }}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth must be inside AuthProvider");
+  return context;
+}

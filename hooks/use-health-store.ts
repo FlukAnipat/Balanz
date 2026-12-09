@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { initialStore } from "@/lib/health";
 import { healthReducer, type HealthAction } from "@/lib/health-store";
-import { HEALTH_STORAGE_KEY, restoreStore } from "@/lib/storage";
+import { getHealthStorageKey, restoreStore } from "@/lib/storage";
 
-export function useHealthStore() {
+export function useHealthStore(userId?: string) {
+  const storageKey = getHealthStorageKey(userId);
   const [store, reduce] = useReducer(healthReducer, initialStore);
-  const [ready, setReady] = useState(false);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [storageError, setStorageError] = useState(false);
   const restoreFailed = useRef(false);
 
@@ -21,17 +22,19 @@ export function useHealthStore() {
   }, []);
 
   useEffect(() => {
+    restoreFailed.current = false;
+    setStorageError(false);
     try {
-      reduce({ type: "hydrate", store: restoreStore(localStorage.getItem(HEALTH_STORAGE_KEY)) });
+      reduce({ type: "hydrate", store: restoreStore(localStorage.getItem(storageKey)) });
     } catch { restoreFailed.current = true; setStorageError(true); }
-    setReady(true);
-  }, []);
+    setLoadedKey(storageKey);
+  }, [storageKey]);
 
   useEffect(() => {
-    if (!ready || restoreFailed.current) return;
-    try { localStorage.setItem(HEALTH_STORAGE_KEY, JSON.stringify(store)); }
+    if (loadedKey !== storageKey || restoreFailed.current) return;
+    try { localStorage.setItem(storageKey, JSON.stringify(store)); }
     catch { setStorageError(true); }
-  }, [store, ready, storageError]);
+  }, [store, loadedKey, storageKey, storageError]);
 
-  return { store, dispatch, ready, storageError };
+  return { store, dispatch, ready: loadedKey === storageKey, storageError };
 }

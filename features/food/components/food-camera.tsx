@@ -5,6 +5,8 @@ import { Camera, Check, ChevronRight, ImagePlus, LoaderCircle, Search, ShieldChe
 import { foods } from "@/lib/health";
 import { parseSuggestions, type FoodSuggestion } from "@/lib/vision";
 import { MEALS } from "@/features/balanz/constants";
+import { authenticatedFetch } from "@/lib/supabase/browser";
+import { useAuth } from "@/features/auth/auth-provider";
 
 type Provider = "gemini" | "openrouter";
 const names = { gemini: "Google Gemini", openrouter: "OpenRouter และผู้ให้บริการโมเดลที่เลือก" };
@@ -15,7 +17,9 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
   onConfirm: (items: FoodSuggestion[], meal: string) => void;
   onManual: () => void;
 }) {
+  const { session } = useAuth();
   const [providers, setProviders] = useState<Provider[] | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
   const [photo, setPhoto] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -34,7 +38,10 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
     const controller = new AbortController();
     fetch("/api/analyze", { signal: controller.signal, cache: "no-store" })
       .then(r => { if (!r.ok) throw new Error("Unavailable"); return r.json(); })
-      .then(data => setProviders(Array.isArray(data.providers) ? data.providers.filter((p: unknown) => p === "gemini" || p === "openrouter") : []))
+      .then(data => {
+        setProviders(Array.isArray(data.providers) ? data.providers.filter((p: unknown) => p === "gemini" || p === "openrouter") : []);
+        setAuthRequired(data.authRequired === true);
+      })
       .catch(() => { if (!controller.signal.aborted) setProviders([]); });
     return () => { controller.abort(); request.current?.abort(); version.current++; };
   }, []);
@@ -66,7 +73,7 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
     request.current = controller;
     setBusy(true); setItems([]); setError(""); setResult(null);
     try {
-      const response = await fetch("/api/analyze", {
+      const response = await authenticatedFetch("/api/analyze", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ image: photo, consent: true, fallbackConsent }), signal: controller.signal,
       });
@@ -92,11 +99,12 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
     </button>
     <button className="button secondary full library-button" onClick={() => libraryInput.current?.click()}><ImagePlus size={18}/>เลือกรูปจากคลังภาพ</button>
     <div className="ai-provider-status"><Sparkles size={17}/><div><strong>{providers === null ? "กำลังตรวจการตั้งค่า AI…" : primary ? `${primary === "gemini" ? "Gemini" : "OpenRouter ฟรี"} เป็นตัวหลัก` : "ยังไม่ได้เปิดใช้ AI"}</strong><p>{primary ? "ตั้งค่าไว้แล้ว · จะตรวจการใช้งานจริงเมื่อกดวิเคราะห์" : "ยังค้นหาเมนูและบันทึกอาหารด้วยตัวเองได้ฟรี"}</p></div>{primary && <span className="provider-tag">AI VISION</span>}</div>
+    {authRequired && !session && <div className="info-box">เว็บไซต์นี้เปิดใช้ระบบบัญชี กรุณาเข้าสู่ระบบจากเมนู “บัญชี” ก่อนวิเคราะห์ด้วย AI โหมดทดลองยังบันทึกอาหารด้วยมือได้</div>}
     {primary && <div className="consent-panel">
       <label className="checkbox-label"><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)}/><span>ยินยอมส่งรูปนี้ให้ <strong>{names[primary]}</strong> เพื่อวิเคราะห์อาหาร</span></label>
       {providers!.length > 1 && <label className="checkbox-label fallback-consent"><input type="checkbox" checked={fallbackConsent} disabled={busy} onChange={e => setFallbackConsent(e.target.checked)}/><span>อนุญาตให้ส่งรูปไป <strong>OpenRouter โมเดลฟรี</strong> หาก Gemini โควตาเต็มหรือไม่พร้อม <small>ไม่เลือก = ใช้ Gemini เท่านั้น</small></span></label>}
       <p className="field-help">Free tier อาจใช้รูปเพื่อปรับปรุงบริการ โปรดตรวจนโยบายผู้ให้บริการ หลีกเลี่ยงใบหน้า ฉลากที่มีชื่อ และข้อมูลส่วนตัว ระบบไม่ส่งโปรไฟล์สุขภาพไปพร้อมรูป</p>
-      <button className="button primary full" disabled={!photo || !consent || busy || photoBusy} onClick={analyze}>{busy ? <LoaderCircle size={19} className="spin"/> : <Sparkles size={19}/>} {busy ? "กำลังวิเคราะห์อาหาร…" : "วิเคราะห์รูปอาหาร"}</button>
+      <button className="button primary full" disabled={!photo || !consent || busy || photoBusy || (authRequired && !session)} onClick={analyze}>{busy ? <LoaderCircle size={19} className="spin"/> : <Sparkles size={19}/>} {busy ? "กำลังวิเคราะห์อาหาร…" : "วิเคราะห์รูปอาหาร"}</button>
     </div>}
     {busy && <p role="status" className="field-help">อาจใช้เวลาประมาณ 20–40 วินาที กำลังรอผลจากผู้ให้บริการ</p>}
     {error && <div className="notice" role="alert">{error}<p>ยังไม่บันทึกอาหาร คุณสามารถลองใหม่หรือค้นหาเมนูเองได้</p></div>}

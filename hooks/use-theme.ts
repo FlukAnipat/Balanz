@@ -24,7 +24,7 @@ export function useTheme() {
       const resolved = theme === "system" ? (media.matches ? "dark" : "light") : theme;
       document.documentElement.dataset.theme = resolved;
       setResolvedDark(resolved === "dark");
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "dark" ? "#10121c" : "#f6f7fb");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "dark" ? "#111923" : "#f5f7fa");
     };
     apply();
     try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch { /* Optional persistence. */ }

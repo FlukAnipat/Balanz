@@ -9,6 +9,7 @@ import { EnergySummary } from "@/features/dashboard/components/energy-summary";
 import { TodayView } from "@/features/dashboard/today-view";
 import { FoodView } from "@/features/food/food-view";
 import { ProgressView } from "@/features/progress/progress-view";
+import { useAuth } from "@/features/auth/auth-provider";
 import { useHealthStore } from "@/hooks/use-health-store";
 import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
@@ -21,7 +22,8 @@ import type { ModalKind, Tab } from "./types";
 
 // Application composition only. Feature forms own their drafts; domain modules own calculations.
 export function BalanzApp() {
-  const { store, dispatch, storageError } = useHealthStore();
+  const { session } = useAuth();
+  const { store, dispatch, storageError, ready } = useHealthStore(session?.user.id);
   const { theme, setTheme, resolvedDark, toggleTheme } = useTheme();
   const { toast, notify } = useToast();
   const [tab, setTab] = useState<Tab>("today");
@@ -50,16 +52,25 @@ export function BalanzApp() {
         <main>
           <PageHeading tab={tab} name={store.profile.name} date={date} changeDate={offset => setDate(offsetDate(date, offset))}/>
           {storageError && <div className="notice" role="alert">บันทึกในเบราว์เซอร์ไม่ได้ ข้อมูลอาจหายเมื่อปิดหน้า กรุณาเปิดสิทธิ์พื้นที่เก็บข้อมูล</div>}
-          {!store.configured && <SetupBanner onSetup={() => open("profile")}/>}
-          {(tab === "today" || tab === "food") && <EnergySummary summary={summary} profile={store.profile} configured={store.configured} formatKcal={formatKcal} open={open}/>}
+          {tab === "today" && ready && !store.configured && <SetupBanner onSetup={() => open("profile")}/>}
+          {tab === "today" && <EnergySummary summary={summary} profile={store.profile} configured={store.configured} formatKcal={formatKcal} open={open}/>}
           {tab === "today" && <TodayView
             summary={summary} formatKcal={formatKcal} open={open}
             onShowFood={() => setTab("food")} onAddMeal={addMeal} onRemoveFood={removeFood}
             onWaterChange={amount => dispatch({ type: "water/change", date, amount })}
             onRemoveExercise={id => dispatch({ type: "exercise/remove", id })}
           />}
-          {tab === "food" && <FoodView entries={summary.entries} formatKcal={formatKcal} onAdd={addMeal} onRemove={removeFood}/>}
-          {tab === "progress" && <ProgressView store={store} summary={summary} date={date} formatKcal={formatKcal} open={open}/>}
+          {tab === "food" && <FoodView
+            summary={summary} allEntries={store.entries} date={date} configured={store.configured}
+            formatKcal={formatKcal} onAdd={addMeal} onRemove={removeFood}
+            onCamera={() => open("camera")} onGoal={() => open("profile")}
+            onUpdate={(id, servings) => dispatch({ type: "food/update-servings", id, servings })}
+            onQuickAdd={(foodId, selectedMeal) => {
+              dispatch({ type: "food/add", entries: [{ id: crypto.randomUUID(), date, meal: selectedMeal, foodId, servings: 1 }] });
+              setMeal(selectedMeal); notify(`เพิ่มอาหาร 1 เสิร์ฟใน${selectedMeal}แล้ว`);
+            }}
+          />}
+          {tab === "progress" && <ProgressView store={store} summary={summary} date={date} formatKcal={formatKcal} open={open} onSelectDate={setDate} onShowFood={() => setTab("food")}/>}
           <AppFooter onHelp={() => open("help")}/>
         </main>
       </div>

@@ -2,22 +2,28 @@ import { Droplets, Dumbbell, Footprints, Plus, ShieldCheck, Smartphone, X } from
 import type { FormatKcal } from "@/features/balanz/types";
 import type { DaySummary } from "@/lib/diary";
 import { formatNumber } from "@/lib/format";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { ActivityIcon } from "@/components/icons/domain-icons";
+import { activities } from "@/lib/health";
 
 export function MacroCard({ summary }: { summary: DaySummary }) {
   const { totals, target } = summary;
   const macros = [
-    { name: "โปรตีน", value: totals.p, target: target.protein, color: "protein", hint: "ช่วยรักษากล้ามเนื้อ" },
-    { name: "คาร์บ", value: totals.c, target: target.carbs, color: "carbs", hint: "พลังงานสำหรับทุกวัน" },
-    { name: "ไขมัน", value: totals.f, target: target.fat, color: "fat", hint: "สมดุลที่ร่างกายต้องการ" },
+    { name: "โปรตีน", value: totals.p, target: target.protein, color: "var(--protein)", hint: "ช่วยรักษากล้ามเนื้อ" },
+    { name: "คาร์บ", value: totals.c, target: target.carbs, color: "var(--carbs)", hint: "พลังงานสำหรับทุกวัน" },
+    { name: "ไขมัน", value: totals.f, target: target.fat, color: "var(--fat)", hint: "สมดุลที่ร่างกายต้องการ" },
   ];
   return (
     <article className="card macro-card">
       <div className="card-heading"><h2>สารอาหารวันนี้</h2><span className="muted">กรัม</span></div>
       <div className="macro-grid">
         {macros.map(macro => (
-          <div className={`macro ${macro.color}`} key={macro.name}>
-            <span>{macro.name}</span><strong>{formatNumber(macro.value)} <small>/ {macro.target}</small></strong>
-            <div className="macro-track"><i style={{ width: `${Math.min(100, macro.value / macro.target * 100)}%` }}/></div>
+          <div className="macro" key={macro.name}>
+            <span>{macro.name}</span>
+            <ProgressRing value={macro.value} target={macro.target} label={`${macro.name}ที่ได้รับเทียบเป้าหมาย`} size={86} stroke={9} color={macro.color}>
+              <strong>{formatNumber(macro.value)}</strong><small>กรัม</small>
+            </ProgressRing>
+            <span className="macro-target">เป้า {macro.target} g</span>
             <p>{macro.hint}</p>
           </div>
         ))}
@@ -59,7 +65,7 @@ export function MovementCard({ exercises, burned, formatKcal, onAdd, onRemove }:
     <article className="card movement-card">
       <div className="card-heading"><h2><Dumbbell size={20}/>ออกกำลังกาย</h2></div>
       <div className="movement-main"><strong>{exercises.reduce((sum, exercise) => sum + exercise.minutes, 0)} <small>นาที</small></strong><span>≈ {formatKcal(burned)} kcal</span></div>
-      {exercises.map(exercise => <div className="exercise-row" key={exercise.id}><span>{exercise.name} · {exercise.minutes} นาที</span><button className="icon-button" aria-label={`ลบ ${exercise.name}`} onClick={() => onRemove(exercise.id)}><X size={16}/></button></div>)}
+      {exercises.map(exercise => <div className="exercise-row" key={exercise.id}><ActivityIcon name={activities.find(item => item.name === exercise.name)?.icon}/><span>{exercise.name} · {exercise.minutes} นาที</span><button className="icon-button" aria-label={`ลบ ${exercise.name}`} onClick={() => onRemove(exercise.id)}><X size={16}/></button></div>)}
       <button className="text-button" onClick={onAdd}><Plus size={17}/>บันทึกกิจกรรม</button>
     </article>
   );

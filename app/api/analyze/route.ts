@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AnalysisError, analyzeFood, availableProviders, readAIConfig } from "@/lib/ai";
 import { AIBudget } from "@/lib/ai-budget";
+import { verifyAccount } from "@/lib/supabase/verify";
+import { hasSupabaseSettings } from "@/lib/supabase/config";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -10,7 +12,7 @@ const budget = new AIBudget(Math.min(100, Math.max(1, Number(process.env.AI_DAIL
 export async function GET() {
   const providers = availableProviders(readAIConfig(process.env));
   // "Configured" only, not a health check or a guarantee of provider availability.
-  return NextResponse.json({ available: providers.length > 0, providers, primary: providers[0] || null }, { headers });
+  return NextResponse.json({ available: providers.length > 0, providers, primary: providers[0] || null, authRequired: hasSupabaseSettings() }, { headers });
 }
 
 export async function POST(request: NextRequest) {
@@ -20,6 +22,8 @@ export async function POST(request: NextRequest) {
   if (request.headers.get("origin") !== request.nextUrl.origin) return error("ไม่อนุญาตคำขอจากเว็บไซต์อื่น", 403);
   if (Number(request.headers.get("content-length") || 0) > 2_000_000) return error("รูปใหญ่เกินไป กรุณาย่อรูปก่อน", 413);
   try {
+    const account = await verifyAccount(request);
+    if (account.error) return error(account.error, account.status);
     const reader = request.body?.getReader();
     if (!reader) return error("ไม่พบรูปอาหาร", 400);
     const chunks: Uint8Array[] = [];

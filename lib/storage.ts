@@ -3,6 +3,11 @@ import { defaultProfile, initialStore, type Store } from "./health";
 export const HEALTH_STORAGE_KEY = "balanz-v1";
 export const THEME_STORAGE_KEY = "balanz-theme";
 
+export function getHealthStorageKey(userId?: string) {
+  // Anonymous v1 data remains separate and is never silently assigned to a signed-in account.
+  return userId ? `${HEALTH_STORAGE_KEY}:user:${userId}` : HEALTH_STORAGE_KEY;
+}
+
 export function restoreStore(raw: string | null): Store {
   if (!raw) return initialStore;
   const value = JSON.parse(raw);

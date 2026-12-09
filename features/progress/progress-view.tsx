@@ -4,9 +4,11 @@ import type { FormatKcal, OpenModal } from "@/features/balanz/types";
 import { getWeekSummary, type DaySummary } from "@/lib/diary";
 import type { Store } from "@/lib/health";
 import { WeightChart } from "./components/weight-chart";
+import { ActivityCalendar } from "./components/activity-calendar";
 
-export function ProgressView({ store, summary, date, formatKcal, open }: {
+export function ProgressView({ store, summary, date, formatKcal, open, onSelectDate, onShowFood }: {
   store: Store; summary: DaySummary; date: string; formatKcal: FormatKcal; open: OpenModal;
+  onSelectDate: (date: string) => void; onShowFood: () => void;
 }) {
   const week = getWeekSummary(store.entries, date);
   return (
@@ -16,6 +18,7 @@ export function ProgressView({ store, summary, date, formatKcal, open }: {
         <article className="card"><span>เป้าหมายปัจจุบัน</span><strong className="goal-stat">{GOAL_NAMES[store.profile.goal]}</strong><button className="text-button" onClick={() => open("profile")}>ปรับเป้าหมาย <ArrowRight size={16}/></button></article>
         <article className="card"><span>บันทึกอาหารแล้ว</span><strong>{new Set(store.entries.map(entry => entry.date)).size} <small>วัน</small></strong><p className="muted">ความสม่ำเสมอสำคัญกว่าความสมบูรณ์แบบ</p></article>
       </div>
+      <ActivityCalendar store={store} date={date} onSelect={onSelectDate} onShowFood={onShowFood} formatKcal={formatKcal} open={open}/>
       <article className="card">
         <div className="card-heading"><h2>แนวโน้มน้ำหนัก</h2><button className="button secondary" onClick={() => open("weight")}><Plus size={17}/>บันทึกน้ำหนัก</button></div>
         <WeightChart weights={summary.weights} onAdd={() => open("weight")}/>

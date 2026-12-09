@@ -2,6 +2,7 @@
 
 import type { Dispatch } from "react";
 import { Dialog } from "@/components/ui/dialog";
+import { AccountPanel } from "@/features/auth/account-panel";
 import { ExerciseForm } from "@/features/activity/components/exercise-form";
 import { FoodCamera } from "@/features/food/components/food-camera";
 import { FoodForm } from "@/features/food/components/food-form";
@@ -32,6 +33,7 @@ export function AppDialogs({ modal, store, summary, date, meal, setMeal, formatK
   function saved(message: string) { close(); notify(message); }
   return (
     <Dialog key={modal} title={MODAL_TITLES[modal]} close={close}>
+      {modal === "account" && <AccountPanel/>}
       {modal === "food" && <FoodForm initialMeal={meal} formatKcal={formatKcal} onSave={(foodId, selectedMeal, servings) => {
         dispatch({ type: "food/add", entries: [{ id: crypto.randomUUID(), date, meal: selectedMeal, foodId, servings }] });
         setMeal(selectedMeal);

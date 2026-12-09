@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Flame } from "lucide-react";
 import type { FormatKcal } from "@/features/balanz/types";
 import { activities } from "@/lib/health";
+import { ActivityIcon } from "@/components/icons/domain-icons";
 
 export function ExerciseForm({ weight, formatKcal, onSave }: {
   weight: number; formatKcal: FormatKcal; onSave: (activity: number, minutes: number) => void;
@@ -12,7 +13,7 @@ export function ExerciseForm({ weight, formatKcal, onSave }: {
   const [minutes, setMinutes] = useState(30);
   return (
     <form onSubmit={event => { event.preventDefault(); onSave(activity, minutes); }}>
-      <label>กิจกรรม<select value={activity} onChange={event => setActivity(+event.target.value)}>{activities.map((item, index) => <option key={item.name} value={index}>{item.emoji} {item.name}</option>)}</select></label>
+      <div className="activity-selector"><ActivityIcon name={activities[activity].icon}/><label>กิจกรรม<select value={activity} onChange={event => setActivity(+event.target.value)}>{activities.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}</select></label></div>
       <label>ระยะเวลา (นาที)<input required type="number" min={1} max={480} value={minutes || ""} onChange={event => setMinutes(+event.target.value)}/></label>
       <div className="exercise-estimate"><Flame/>ประมาณ <strong>{formatKcal(activities[activity].met * weight * minutes / 60)}</strong> kcal</div>
       <p className="info-box">MET × น้ำหนัก × ชั่วโมง เป็นค่าประมาณ ไม่บวกกลับเข้าเป้าอาหาร เพราะ TDEE รวมกิจกรรมอยู่แล้ว</p>

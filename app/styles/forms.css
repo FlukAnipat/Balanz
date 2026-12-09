@@ -1,0 +1,60 @@
+.overlay { position: fixed; inset: 0; background: #10203373; backdrop-filter: blur(6px); z-index: 120; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.dialog { width: 555px; max-width: 100%; max-height: 90dvh; overflow-y: auto; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: 0 20px 100px #0003; overscroll-behavior: contain; }
+.dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 25px 18px; border-bottom: 1px solid var(--line); }
+.dialog-header h2 { font-size: 20px; }
+.dialog-content { padding: 24px 25px 28px; }
+.dialog-content > .muted, .dialog-content form > .muted { font-size: 12px; line-height: 1.9; }
+.dialog label, .auth-form label { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; font-size: 12px; font-weight: 500; }
+.dialog input:not([type="checkbox"]), .dialog select, .auth-form > label > input { width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; color: var(--ink); font-size: 14px; min-height: 47px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-row:first-child label { margin-top: 0; }
+.dialog .search-field { display: flex; flex-direction: row; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 0 12px; color: var(--muted); margin-top: 21px; }
+.dialog .search-field input { border: 0; padding: 12px 0; box-shadow: none; outline: none; background: none; font-size: 13px; }
+.search-field:focus-within { outline: 2px solid var(--accent); }
+.field-help { font-size: 11px; color: var(--muted); line-height: 1.9; margin-top: 10px; }
+.food-results { max-height: 360px; overflow-y: auto; margin-top: 15px; }
+.food-result { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.food-result:hover { background: var(--surface-2); }
+.food-result > span:nth-child(2) { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.food-result strong { font-size: 13px; font-weight: 500; }
+.food-result small { font-size: 11px; color: var(--muted); font-weight: 400; }
+.food-result > b { font-size: 14px; white-space: nowrap; }
+.food-result > b small { font-size: 10px; }
+.food-result > svg { color: var(--accent); }
+.info-box { padding: 14px 15px; border-radius: 11px; background: var(--accent-soft); color: var(--accent-ink); font-size: 11px; line-height: 1.9; border: 1px solid var(--line); margin: 18px 0; }
+.calculation-preview { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 17px 10px; margin-top: 20px; }
+.calculation-preview > div { display: flex; align-items: center; flex-direction: column; border-right: 1px solid var(--line); gap: 2px; }
+.calculation-preview > div:last-child { border: 0; }
+.calculation-preview span { font-size: 11px; color: var(--muted); }
+.calculation-preview strong { font-size: 25px; font-weight: 600; }
+.calculation-preview small { font-size: 10px; color: var(--muted); }
+.dialog .checkbox-label, .auth-form .checkbox-label { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; font-size: 11px; line-height: 1.9; font-weight: 400; }
+.checkbox-label input { width: 17px; height: 17px; accent-color: var(--accent); margin-top: 3px; flex-shrink: 0; }
+.exercise-estimate { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--accent-soft); padding: 23px 10px; margin-top: 22px; border-radius: 12px; font-size: 12px; color: var(--accent-ink); }
+.exercise-estimate strong { font-size: 30px; font-weight: 600; }
+.activity-selector { display: flex; align-items: center; gap: 12px; }
+.activity-selector > .activity-icon { height: 47px; width: 47px; margin-top: 25px; border-radius: 12px; }
+.dialog .activity-selector > label { flex: 1; min-width: 0; margin-top: 0; }
+.health-intro { display: flex; align-items: center; gap: 13px; }
+.health-intro > span { width: 55px; height: 55px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); border-radius: 15px; flex-shrink: 0; }
+.health-intro h3 { font-size: 15px; }
+.health-intro p { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.section-divider { height: 1px; background: var(--line); margin: 25px 0; }
+pre { padding: 16px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12px; line-height: 1.8; color: var(--muted); overflow: auto; }
+.danger-button { font-size: 12px; color: var(--warm); text-decoration: underline; text-underline-offset: 4px; margin: 20px auto 0; display: block; padding: 10px; }
+.help-content > svg { color: var(--accent); }
+.help-content h3 { margin: 17px 0 7px; }
+.help-content p { font-size: 12px; line-height: 2; color: var(--muted); margin-bottom: 15px; }
+.help-content .field-help { font-size: 11px; }
+.account-identity { display: flex; align-items: center; gap: 13px; margin-bottom: 20px; }
+.account-identity > span { width: 54px; height: 54px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; border-radius: 16px; flex-shrink: 0; }
+.account-identity h3 { font-size: 16px; }
+.account-identity p { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.account-email { display: flex; align-items: center; gap: 9px; padding: 13px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; font-size: 12px; overflow-wrap: anywhere; flex-wrap: wrap; }
+.account-email > svg { color: var(--accent); }
+.account-verified { display: flex; align-items: center; gap: 5px; font-size: 9px; color: var(--accent); margin-left: auto; }
+.status-dot { height: 5px; width: 5px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.account-info { display: flex; gap: 11px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.account-info > svg { color: var(--accent); margin-top: 3px; }
+.account-info strong { font-size: 12px; font-weight: 500; }
+.account-info p { font-size: 11px; color: var(--muted); line-height: 1.9; margin-top: 5px; }

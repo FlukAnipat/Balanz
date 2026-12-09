@@ -4,11 +4,11 @@ import { localDate } from "@/lib/health";
 import { formatDate } from "@/lib/format";
 
 export function PageHeading({ tab, name, date, changeDate }: { tab: Tab; name: string; date: string; changeDate: (offset: number) => void }) {
-  const title = tab === "today" ? (name === "คุณ" ? "วันนี้ของคุณ" : `สวัสดี, ${name}`) : tab === "food" ? "วันนี้กินอะไรไปแล้ว?" : "ความคืบหน้าของคุณ";
-  const description = tab === "today" ? "กินให้พอดี ขยับอีกนิด ค่อย ๆ ไปถึงเป้าหมาย" : tab === "food" ? "รวมทุกมื้อไว้ที่เดียว เพิ่มหรือแก้ไขได้เสมอ" : "มองแนวโน้มระยะยาว ไม่ตัดสินตัวเองจากวันเดียว";
+  const title = tab === "today" ? (name === "คุณ" ? "วันนี้ของคุณ" : `สวัสดี, ${name}`) : tab === "food" ? "บันทึกอาหาร" : "ความคืบหน้าของคุณ";
+  const description = tab === "today" ? "กินให้พอดี ขยับอีกนิด ค่อย ๆ ไปถึงเป้าหมาย" : tab === "food" ? "จัดการทุกมื้อ ค้นหารายการ และปรับปริมาณที่กินได้ที่นี่" : "มองแนวโน้มระยะยาว ไม่ตัดสินตัวเองจากวันเดียว";
   return (
     <section className="page-heading">
-      <div><p className="eyebrow">YOUR DAILY BALANCE</p><h1>{title}</h1><p>{description}</p></div>
+      <div><p className="eyebrow">{tab === "food" ? "YOUR FOOD JOURNAL" : tab === "progress" ? "YOUR PROGRESS" : "YOUR DAILY BALANCE"}</p><h1>{title}</h1><p>{description}</p></div>
       <div className="date-control">
         <button aria-label="วันก่อนหน้า" onClick={() => changeDate(-1)}><ChevronLeft size={18}/></button>
         <span>{date === localDate() ? "วันนี้ · " : ""}{formatDate(date)}</span>

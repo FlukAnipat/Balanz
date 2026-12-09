@@ -20,4 +20,5 @@ export const MODAL_TITLES: Record<ModalKind, string> = {
   exercise: "บันทึกกิจกรรม",
   health: "การเดินและ Apple Health",
   help: "ข้อมูลและความเป็นส่วนตัว",
+  account: "บัญชีของคุณ",
 };

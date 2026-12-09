@@ -1,6 +1,6 @@
 # Balanz
 
-เว็บบันทึกอาหารภาษาไทย เน้น “กินไปเท่าไหร่ เหลือหรือเกินเป้าอะไรบ้าง” รองรับ PC และมือถือ ธีมน้ำเงินอมม่วง + เทา มี Light / Dark / ตามเครื่อง
+เว็บบันทึกอาหารภาษาไทย เน้น “กินไปเท่าไหร่ เหลือหรือเกินเป้าอะไรบ้าง” รองรับ PC และมือถือ ธีมน้ำเงิน + เทาสะอาด มี Light / Dark / ตามเครื่อง
 
 ## เริ่มใช้งานเอง
 
@@ -9,24 +9,66 @@ npm install
 npm run dev
 ```
 
-เปิด http://localhost:3000 ไม่ต้องตั้ง Supabase หรือ Vercel และไม่ต้องใช้ API key สำหรับการบันทึกพื้นฐาน
+เปิด http://localhost:3000 จะพบหน้าเข้าสู่ระบบ หากยังไม่ตั้ง Supabase เลือก “ลองใช้โดยไม่เข้าสู่ระบบ” ได้ ไม่ต้องใช้ API key สำหรับการบันทึกพื้นฐาน
 
 ```bash
 npm run build
 npm start
 ```
 
+### Dev และ Build แยก cache กัน
+
+`next.config.ts` กำหนดให้ `npm run dev` ใช้ `.next-dev` ส่วน `npm run build` / `npm start` ใช้ `.next` เพื่อไม่ให้ production build เขียนทับ webpack runtime/chunks ที่ dev server กำลังใช้ (อาจทำให้เกิด `TypeError: a[d] is not a function`)
+
+หากมี dev server เปิดค้างไว้ก่อนเปลี่ยน config ให้กด `Ctrl+C` ใน terminal ของตัวเอง แล้วรัน `npm run dev` ใหม่ครั้งหนึ่ง ไม่จำเป็นต้องลบ localStorage, `.env` หรือข้อมูลสุขภาพ หาก error ยังอยู่หลัง restart ให้เก็บ stack trace เต็มและระบุว่าเกิดกับ `dev` หรือ `start` ไม่ควรสรุปว่า cache เป็นสาเหตุเสมอไป
+
 ## มีอะไรบ้าง
 
 - หน้าวันนี้: กินแล้ว / เป้าต่อวัน / เหลือหรือเกิน พร้อมรายการอาหารแยกมื้อ
+- UI ไม่ใช้อิโมจิ ใช้ Lucide SVG ที่ปรับสีตาม Light/Dark ผ่าน `components/icons/domain-icons.tsx` ร่วมกัน อาหาร มื้ออาหาร และกิจกรรมใช้ semantic icon names โดยไม่เปลี่ยน id หรือโภชนาการเดิม
+- หน้าอาหารเป็น Food Journal แยกจาก Dashboard: แถบยอดรวมเล็ก, ค้นหาในบันทึก, กรองมื้อ, ดูแมคโครรายเมนู, แก้เสิร์ฟด้วยปุ่มดินสอ และเพิ่มเมนูที่เคยบันทึกซ้ำ 1 เสิร์ฟโดยเลือกมื้อก่อน ไม่แสดงวงแหวนใหญ่/น้ำดื่ม/กิจกรรมซ้ำ
+- วงแหวนพลังงานและแมคโคร ใช้ `ProgressRing` ร่วมกัน แสดงตามยอดจริง ไม่เกิน 100% ของเส้นวง หากเกินเป้าแสดงส่วนต่างและโทนอำพันโดยไม่ใช้สีแดง
+- หน้าสถิติมีปฏิทินรายเดือน เริ่มสัปดาห์วันจันทร์ ใช้ไอคอนแสดงวันที่มีอาหาร น้ำหนัก และกิจกรรม/ก้าว เลือกวันแล้วสรุป/กราฟอัปเดตตามวัน เลื่อนได้เฉพาะเดือนปัจจุบันหรืออดีต และไม่เลือกวันอนาคต รองรับปุ่มลูกศร, Home/End และ PageUp/PageDown บนคีย์บอร์ด วันว่างแปลว่าไม่มีบันทึก ไม่ใช่กิน 0 แคล
 - ตั้งเป้าลดน้ำหนัก ลีน รักษาน้ำหนัก หรือเพิ่มกล้ามเนื้อ สูตร Mifflin–St Jeor
 - ลีนใช้ deficit ประมาณ 200 kcal และโปรตีน 2 g/kg; ลดน้ำหนักประมาณ 300 kcal
 - ไม่ลดเป้าถ้า BMI ต่ำกว่า 18.5; มี floor เทียบ BMR และ 1,200/1,500 kcal (ไม่ใช่การรับรองความปลอดภัยเฉพาะบุคคล)
 - บันทึกอาหารไทยเริ่มต้น 12 เมนู ปรับเสิร์ฟ ลบรายการ น้ำดื่ม กิจกรรม MET และน้ำหนัก EWMA
-- มือถือมีเมนูล่าง: วันนี้ / อาหาร / กล้อง / สถิติ / เพิ่มเติม ปุ่มขวาสุดเปิด drawer ทางขวา
+- มือถือมีเมนูล่าง: วันนี้ / อาหาร / กล้อง / สถิติ / เพิ่มเติม ปุ่มเพิ่มเติมเปิด drawer **จากด้านซ้าย**
+- Login / Signup / ยืนยันอีเมล / ลืมรหัสผ่าน / เปลี่ยนรหัสผ่าน / Logout ผ่าน Supabase Auth จริง พร้อมโหมดทดลองที่ไม่จำลองบัญชี
 - บันทึกและจดจำธีม รองรับ `prefers-color-scheme` และ reduced motion
 - ข้อมูลเวอร์ชันเก่ายังอ่านจาก `balanz-v1` พร้อมเพิ่มฟิลด์ข้อมูลการเดิน
 - Web manifest + service worker เก็บ shell/static assets เพื่อใช้ออฟไลน์หลังติดตั้ง cache สำเร็จ การติดตั้งขึ้นกับเบราว์เซอร์ ต้อง HTTPS หรือ localhost
+
+## ตั้งค่า Login ด้วย Supabase Auth
+
+ไม่ต้องสร้างตาราง database เพื่อใช้ Auth:
+
+1. สร้าง Supabase project แบบ Free และเปิด Email provider ใน Authentication
+2. นำ **Project URL** และ **publishable key** (หรือ legacy anon key) มาเพิ่มใน `.env` / `.env.local` ของตัวเอง โดยไม่ลบ AI keys เดิม:
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+# หรือใช้ NEXT_PUBLIC_SUPABASE_ANON_KEY แทน publishable key
+```
+
+3. ใน Supabase → Authentication → URL Configuration:
+   - Site URL: URL หลักของคุณ เช่น `http://localhost:3000` หรือ `https://YOUR-PROJECT.vercel.app`
+   - Redirect URLs: อนุญาต `http://localhost:3000/**` และ `https://YOUR-PROJECT.vercel.app/**`
+   - อย่าใช้ wildcard กว้างครอบคลุมเว็บไซต์ที่คุณไม่ได้ควบคุม
+4. แนะนำเปิด Confirm email ผู้ใช้ต้องเปิดลิงก์ยืนยันก่อน Login หากเปิดไว้
+5. รีสตาร์ตแอปเอง หรือใส่ค่าบน Vercel แล้ว redeploy เพราะ `NEXT_PUBLIC_*` ถูกฝังตอน build
+6. ทดสอบ signup → email confirmation → login → password reset → logout ด้วยบัญชีของตัวเอง
+
+ห้ามใช้ `service_role` JWT หรือ `sb_secret_` เป็น public key โค้ดปฏิเสธ key สองชนิดนี้ใน config แต่ไม่ควรวาง secret ใน `NEXT_PUBLIC_*` ตั้งแต่แรก เพราะ Next.js ฝังค่าฝั่ง browser ระหว่าง build หากเคยทำให้หมุน key ทันที
+
+**ขอบเขตในเวอร์ชันนี้:** Login ทำงานผ่าน Supabase Auth ส่วนข้อมูลอาหาร/น้ำหนัก/ก้าวยังเป็น localStorage แยกตาม user id ไม่ซิงก์ข้ามเครื่อง ไม่อัปโหลดข้อมูล guest เข้าบัญชีเอง และยังไม่มี self-service ลบบัญชี Auth การลบข้อมูลในหน้า privacy ลบเฉพาะข้อมูลสุขภาพของพื้นที่ที่กำลังใช้ ให้ผู้ดูแล Supabase ลบบัญชี Auth หากผู้ใช้ร้องขอ
+
+การออกจากระบบยกเลิก session ในอุปกรณ์นี้ ไม่ใช่ทุกอุปกรณ์ และไม่ลบประวัติสุขภาพในเครื่อง การแยก storage key ป้องกันข้อมูลปะปนโดยไม่ตั้งใจ **ไม่ใช่การเข้ารหัสหรือการป้องกันผู้ที่เข้าถึงเครื่องโดยตรง**
+
+เมื่อกำหนด Supabase แล้ว `/api/analyze` ต้องใช้ Bearer token และ server ตรวจ token กับ `auth.getUser()` จริง ไม่เชื่อ user id ที่ส่งจาก browser หากตั้ง Supabase ไว้ไม่ครบจะ fail closed ไม่เปิด AI ให้ anonymous
+
+โหมดทดลองไม่จดจำสถานะ Login เมื่อรีเฟรช แต่ประวัติในเครื่องยังอยู่ ต้องกดเข้าโหมดทดลองอีกครั้ง ตั้งค่า Supabase Auth rate limits/CAPTCHA และอีเมลส่งออกให้เหมาะสมก่อนเปิด signup สู่สาธารณะ อีเมลยืนยัน/reset ของ Supabase Free มีข้อจำกัดและอาจต้องตั้ง SMTP ของตนเองสำหรับการใช้งานจริง
 
 ## กล้องและ AI (เลือกเปิดภายหลังได้)
 
@@ -64,7 +106,7 @@ Google อาจมี free quota ตามบัญชี/รุ่น/ภู�
 - https://openrouter.ai/docs/guides/routing/model-variants/free
 - https://openrouter.ai/docs/guides/routing/provider-selection
 
-**ก่อนเปิด AI endpoint สู่สาธารณะ:** quota ปัจจุบันเป็น global budget ใน memory ของ process (ค่าเริ่มต้น 20 การวิเคราะห์/วัน/instance และเว้น 10 วินาที; 1 การวิเคราะห์อาจเรียก 2 บริการ) รีเซ็ตได้เมื่อ process restart ไม่ใช่ quota ต่อผู้ใช้และไม่ป้องกัน abuse แบบ distributed ต้องเพิ่ม Auth, shared rate limit, body size limit ที่ proxy และ billing budget ก่อน production ตรวจ Origin เป็นการป้องกัน cross-site เบื้องต้น ไม่ใช่การยืนยันตัวตน ไม่มี API key หรือรูปถูก log โดยโค้ดแอป แต่ควรตรวจ log/retention ของ hosting แยกด้วย
+**ก่อนเปิด AI endpoint สู่สาธารณะ:** quota ปัจจุบันเป็น global budget ใน memory ของ process (ค่าเริ่มต้น 20 การวิเคราะห์/วัน/instance และเว้น 10 วินาที; 1 การวิเคราะห์อาจเรียก 2 บริการ) รีเซ็ตได้เมื่อ process restart ไม่ใช่ quota ต่อผู้ใช้และไม่ป้องกัน abuse แบบ distributed ต้องเปิด Supabase Auth ตามด้านบน และเพิ่ม shared per-user rate limit, body size limit ที่ proxy และ billing budget ก่อน production หากไม่ตั้ง Supabase endpoint ยังเป็นโหมดส่วนตัวแบบเดิม ไม่ควรปล่อยสาธารณะ ตรวจ Origin เป็นการป้องกัน cross-site เบื้องต้น ไม่ใช่การยืนยันตัวตน ไม่มี API key หรือรูปถูก log โดยโค้ดแอป แต่ควรตรวจ log/retention ของ hosting แยกด้วย
 
 ## จำนวนก้าวจาก iOS / Apple Health
 
@@ -92,11 +134,11 @@ Google อาจมี free quota ตามบัญชี/รุ่น/ภู�
 
 ## ความเป็นส่วนตัวและข้อจำกัด
 
-ข้อมูลทั้งหมดเก็บใน localStorage เครื่องนี้ คนที่ใช้เบราว์เซอร์ร่วมกันอาจเห็นได้ ไม่ได้เข้ารหัส at rest และอาจหายหากล้างเบราว์เซอร์ ดาวน์โหลด JSON สำรองหรือลบข้อมูลได้จากเมนูข้อมูลและความเป็นส่วนตัว ยังไม่มีหน้ากู้คืน JSON สำรองทั้งบัญชี
+ข้อมูลสุขภาพทั้งหมดเก็บใน localStorage เครื่องนี้ แยก guest (`balanz-v1`) กับบัญชี (`balanz-v1:user:USER_ID`) คนที่ใช้เบราว์เซอร์ร่วมกันและเข้าถึง developer tools อาจเห็นได้ ไม่ได้เข้ารหัส at rest และอาจหายหากล้างเบราว์เซอร์ ดาวน์โหลด JSON สำรองหรือลบข้อมูลได้จากเมนูข้อมูลและความเป็นส่วนตัว ยังไม่มีหน้ากู้คืน JSON สำรองทั้งบัญชี ข้อมูล Auth และ session ดูแลโดย Supabase SDK
 
 แอปสำหรับผู้ใหญ่ 18 ปีขึ้นไป ไม่ใช่คำแนะนำทางการแพทย์ ผู้ตั้งครรภ์ ให้นม มีโรคประจำตัว หรือประวัติ eating disorder ควรปรึกษาผู้เชี่ยวชาญ เป้าก่อนตั้งค่าเป็นตัวอย่าง การบันทึกน้ำหนักไม่เปลี่ยนเป้าพลังงานเอง
 
-ยังไม่มี Auth, database, barcode/OCR, verified food database, Adaptive TDEE และ automatic Apple Health sync
+ยังไม่มี cloud health database/sync, barcode/OCR, verified food database, Adaptive TDEE และ automatic Apple Health sync
 
 Google Fonts โหลดผ่านเครือข่าย มี system fallback ขณะออฟไลน์
 
@@ -106,12 +148,15 @@ Google Fonts โหลดผ่านเครือข่าย มี system f
 
 ```text
 app/
-  page.tsx                     # Next.js entry เรียก BalanzApp เท่านั้น
+  page.tsx                     # Next.js entry เรียก AuthBoundary
+  styles/                      # แยก tokens, base, navigation, dashboard, forms, responsive
   api/analyze/route.ts          # ตรวจคำขอ API; ไม่รวม UI
 components/
+  icons/                       # FoodIcon, MealIcon, ActivityIcon (Lucide SVG, stroke 1.7)
   ui/                          # Dialog, Toast ที่ใช้ซ้ำ
   layout/                      # Desktop/mobile navigation, topbar, drawer, heading
 features/
+  auth/                        # AuthProvider, AuthScreen, AccountPanel, actions, styles
   balanz/                      # ประกอบแอป, เชื่อม dialog กับ action, UI types/constants
   dashboard/                   # วันนี้, พลังงาน, แมคโคร, น้ำ, การเดิน, กิจกรรม
   food/                        # อาหาร, MealList, FoodForm, FoodCamera
@@ -126,6 +171,7 @@ hooks/
   use-dialog.ts                # focus trap, Escape, คืน focus และ scroll lock
   use-toast.ts                 # ข้อความแจ้งเตือน
 lib/
+  supabase/                    # public config, browser client, server token verifier
   health.ts                    # โมเดลข้อมูล, สูตรโภชนาการ, ฐานอาหารเริ่มต้น
   health-store.ts              # pure reducer สำหรับ state transitions
   diary.ts                     # selectors, ผลรวม, EWMA, ข้อมูลกราฟ
@@ -137,7 +183,7 @@ tests/
   helpers/load-ts.cjs          # test loader ใช้ร่วมกัน ไม่สร้าง server
 ```
 
-ฟอร์มแต่ละฟีเจอร์เป็นเจ้าของ draft state ของตัวเอง ส่งผลผ่าน callback เท่านั้น ไม่อ่าน/เขียน localStorage โดยตรง ตัวแอป dispatch action ผ่าน reducer จุดเดียว สูตร/การรวมยอดไม่ผูกกับ React และทดสอบได้แยก CSS theme และ responsive shared styles ยังอยู่ที่ `app/globals.css` โดยตั้งใจ ไม่ได้เปลี่ยนเป็น CSS Modules ในรอบนี้
+ฟอร์มแต่ละฟีเจอร์เป็นเจ้าของ draft state ของตัวเอง ส่งผลผ่าน callback เท่านั้น ไม่อ่าน/เขียน localStorage โดยตรง ตัวแอป dispatch action ผ่าน reducer จุดเดียว สูตร/การรวมยอดไม่ผูกกับ React และทดสอบได้แยก `app/globals.css` เป็น import entry เท่านั้น สไตล์รวมแยกอยู่ใน `app/styles/` และสไตล์เฉพาะ Auth/Camera อยู่กับฟีเจอร์ ยังใช้ semantic global classes ไม่ใช่ CSS Modules
 
 ```bash
 npm run lint
@@ -146,10 +192,12 @@ npm test
 
 Browser tests ใน `tests/e2e` อัปเดตตาม UI ใหม่แล้ว การเรียก `npm run test:e2e` จะเปิด production server ตาม Playwright config ต้อง build ก่อน (ไม่ได้จำเป็นต้องเรียกถ้าไม่ต้องการเปิดเซิร์ฟเวอร์)
 
-`npm run build` แล้ว `npm run test:layout` ตรวจหน้า static ที่ build แล้วใน Chromium ที่ 320–1,440 px ทั้งสองธีม โดย **ไม่เปิดเซิร์ฟเวอร์และไม่เรียกเครือข่าย** ตรวจ overflow / navigation / palette เท่านั้น ไม่ใช่การทดสอบ interaction หรือความแม่นของ AI ต้องติดตั้ง Playwright Chromium ก่อนหากยังไม่มี (`npx playwright install chromium`)
+`npm run test:layout` render component จริงเป็น static HTML แล้วตรวจ Login / Dashboard / Food Journal / Progress Calendar / Left Drawer ที่ 320–1,440 px ทั้งสองธีม รวม 60 กรณี โดย **ไม่เปิดเซิร์ฟเวอร์และไม่เรียกเครือข่าย** ตรวจ overflow / navigation / palette ไม่ใช่การทดสอบความแม่นของ AI ข้อมูลใน layout fixture เป็นข้อมูลทดสอบ ไม่ใช่ข้อมูลตัวอย่างที่ใส่ในแอปจริง
+
+`npm run build` แล้ว `npm run test:browser` ตรวจ hydration ของ production build, หน้า auth, โหมด guest, การคงข้อมูล, เมนูซ้าย และ Dark mode โดย Playwright intercept ไฟล์จาก disk ทุก request ไม่เปิด HTTP server และไม่เรียกบริการภายนอก ไม่ได้ยืนยันว่าบัญชี Supabase จริงล็อกอินได้ ต้องทดสอบจริงหลังตั้ง key และ redirect URLs ต้องติดตั้ง Playwright Chromium ก่อนหากยังไม่มี (`npx playwright install chromium`)
 
 ## Deploy ภายหลัง
 
 - Vercel: Import repository โดยใช้ Next.js preset การบันทึกพื้นฐานไม่ต้องใช้ environment variables
-- Supabase: เพิ่ม Auth, RLS, ข้อความยินยอมข้อมูลสุขภาพ และช่องทางลบข้อมูลก่อนนำข้อมูลขึ้นคลาวด์
+- Supabase: Auth มีแล้วตามขั้นตอนข้างบน หากจะ sync สุขภาพต้องเพิ่ม database, RLS, ความยินยอมข้อมูลสุขภาพ และช่องทางลบข้อมูลบนคลาวด์ก่อน
 - ถ้าเปิด AI ให้เพิ่ม production guardrails ตามหัวข้อข้างบน ไม่ควรปล่อย key endpoint สาธารณะโดยมีเพียง in-memory quota

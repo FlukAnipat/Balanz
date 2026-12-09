@@ -1,0 +1,133 @@
+.journal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+.journal-kicker { font-size: 14px; font-weight: 600; }
+.journal-toolbar > div > p { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.journal-toolbar > div:last-child { display: flex; align-items: center; gap: 9px; }
+.journal-toolbar .button { font-size: 12px; }
+.journal-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 21px 24px 14px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); margin-bottom: 23px; gap: 0 22px; }
+.journal-summary > div { border-right: 1px solid var(--line); padding-right: 18px; min-width: 0; }
+.journal-summary > div:nth-child(4) { border: 0; padding-right: 0; }
+.journal-summary > div > span { font-size: 11px; color: var(--muted); }
+.journal-summary strong { display: block; font-size: 27px; line-height: 1.5; font-weight: 600; letter-spacing: -.6px; margin-top: 4px; white-space: nowrap; }
+.journal-summary strong small { font-size: 11px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.journal-summary > div:first-child > strong { color: var(--accent); }
+.journal-summary .journal-over strong { color: var(--warm); }
+.journal-summary > button { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 10px; grid-column: 1 / -1; justify-self: end; padding: 7px 0 0; margin-top: 6px; }
+.journal-summary > button:hover { color: var(--accent); }
+.journal-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; align-items: start; }
+.journal-book { padding: 23px; }
+.journal-book > .card-heading { margin-bottom: 18px; }
+.journal-count { font-size: 10px; color: var(--muted); padding: 4px 8px; background: var(--surface-2); border-radius: 6px; }
+.journal-search { display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; color: var(--muted); min-height: 43px; }
+.journal-search input { flex: 1; width: 100%; min-width: 0; border: 0; outline: none; background: transparent; font-size: 12px; padding: 11px 0; color: var(--ink); }
+.journal-search:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.journal-search input:focus { outline: none; }
+.journal-search input::placeholder { color: var(--muted); }
+.journal-search .icon-button { width: 25px; height: 30px; }
+.meal-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 16px 0 18px; border-bottom: 1px solid var(--line); }
+.meal-filters button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 11px; color: var(--muted); }
+.meal-filters button > span { font-size: 9px; opacity: .7; }
+.meal-filters button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+.meal-filters button:hover { border-color: var(--accent); }
+.journal-filter-note { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; margin-top: 14px; line-height: 1.9; }
+.detailed-meals .meal { padding: 11px 0; }
+.detailed-meals .meal-header { padding: 10px 0 12px; }
+.detailed-meals .meal-header h3 small { display: block; font-size: 9px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.detailed-meals .meal-header > span:nth-last-child(2) { font-size: 12px; font-weight: 500; color: var(--ink); }
+.empty-meal-note { color: var(--muted); font-size: 10px; padding: 0 0 8px 48px; line-height: 1.9; }
+.diary-entry { border-top: 1px dashed var(--line); }
+.diary-entry .logged-food { padding: 16px 0; gap: 9px; align-items: flex-start; }
+.diary-entry .food-icon { margin-top: 2px; }
+.diary-entry .logged-food > div > strong { font-size: 13px; }
+.diary-entry .logged-food > div > small { font-size: 10px; line-height: 1.9; margin-top: 5px; }
+.entry-nutrients { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; }
+.entry-nutrients > span { color: var(--muted); font-size: 9px; }
+.diary-entry .logged-food > b { margin-top: 2px; font-size: 14px; }
+.diary-entry .logged-food > b small { display: block; text-align: right; font-size: 9px; }
+.diary-entry .logged-food > .icon-button { width: 28px; height: 30px; }
+.entry-editor { display: flex; align-items: flex-end; gap: 9px; padding: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; margin-bottom: 15px; flex-wrap: wrap; }
+.entry-editor > label { display: flex; flex-direction: column; gap: 5px; font-size: 10px; color: var(--muted); flex: 1; min-width: 85px; max-width: 120px; }
+.entry-editor input { width: 100%; padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 13px; }
+.entry-editor > span { font-size: 11px; color: var(--muted); padding-bottom: 9px; white-space: nowrap; margin-right: auto; }
+.entry-editor .button { min-height: 36px; padding: 7px 11px; font-size: 11px; }
+.entry-editor > .icon-button { height: 36px; width: 27px; }
+.journal-book-footer { display: flex; align-items: flex-start; gap: 7px; border-top: 1px solid var(--line); padding-top: 18px; margin-top: 10px; color: var(--muted); }
+.journal-book-footer svg { color: var(--accent); margin-top: 3px; }
+.journal-book-footer p { font-size: 10px; line-height: 1.9; }
+.journal-side { display: grid; gap: 18px; min-width: 0; }
+.recent-foods { padding: 21px 19px; }
+.recent-foods .card-heading { margin-bottom: 8px; }
+.recent-foods .card-heading h2 { font-size: 15px; }
+.recent-foods > .muted { font-size: 10px; line-height: 1.9; }
+.quick-meal-label { display: flex; align-items: center; gap: 9px; font-size: 10px; color: var(--muted); margin: 17px 0 9px; }
+.quick-meal-label select { flex: 1; min-width: 0; padding: 7px 8px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); font-size: 11px; border-radius: 7px; }
+.recent-list > button { display: flex; align-items: center; text-align: left; gap: 9px; padding: 13px 0; width: 100%; border-bottom: 1px solid var(--line); }
+.recent-list > button:last-child { border-bottom: 0; padding-bottom: 0; }
+.recent-list > button:hover { color: var(--accent); }
+.recent-list .food-icon { height: 32px; width: 32px; border-radius: 9px; }
+.recent-list .food-icon svg { height: 18px; width: 18px; }
+.recent-list > button > span:nth-child(2) { flex: 1; min-width: 0; }
+.recent-list strong { display: block; font-weight: 500; font-size: 11px; overflow-wrap: anywhere; }
+.recent-list small { display: block; color: var(--muted); font-size: 9px; margin-top: 3px; }
+.recent-list > button > svg { color: var(--accent); }
+.recent-empty { text-align: center; padding: 24px 0 7px; color: var(--muted); }
+.recent-empty > span { display: grid; place-items: center; height: 46px; width: 46px; border-radius: 14px; background: var(--surface-2); color: var(--accent); margin: 0 auto 12px; }
+.recent-empty p { font-size: 11px; line-height: 1.9; }
+.recent-empty .text-button { font-size: 10px; margin-top: 9px; }
+.journal-tip { padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--accent-soft); }
+.journal-tip > span { color: var(--accent); }
+.journal-tip h3 { font-size: 13px; font-weight: 500; margin-top: 8px; }
+.journal-tip p { font-size: 11px; color: var(--muted); line-height: 1.9; margin-top: 6px; }
+.journal-tip .text-button { margin-top: 11px; font-size: 11px; }
+
+@media (max-width: 1180px) {
+  .journal-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .journal-side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
+  .journal-toolbar > div > p { max-width: 250px; }
+  .journal-summary { gap: 0 16px; padding: 19px 20px 13px; }
+  .journal-summary strong { font-size: 24px; }
+  .journal-summary > div > span { font-size: 10px; }
+  .journal-summary strong small { font-size: 10px; }
+}
+@media (max-width: 700px) {
+  .journal-toolbar { align-items: flex-start; flex-direction: column; gap: 13px; margin-bottom: 17px; }
+  .journal-toolbar > div > p { max-width: none; }
+  .journal-toolbar > div:last-child { width: 100%; }
+  .journal-toolbar .button { flex: 1; font-size: 12px; padding: 11px 8px; }
+  .journal-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-bottom: 17px; padding: 18px 19px 12px; }
+  .journal-summary > div { padding-right: 0; border: 0; }
+  .journal-summary > div:nth-child(-n+2) { padding-bottom: 13px; border-bottom: 1px solid var(--line); }
+  .journal-summary > button { padding-top: 0; margin-top: 0; font-size: 9px; }
+  .journal-summary strong { font-size: 26px; }
+  .journal-side { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .journal-book { padding: 20px 17px; }
+  .journal-book .card-heading h2 { font-size: 16px; }
+  .journal-count { font-size: 9px; padding: 4px 6px; }
+  .journal-search input { font-size: 16px; }
+  .journal-search input::placeholder { font-size: 12px; }
+  .meal-filters { gap: 5px; padding: 14px 0 16px; }
+  .meal-filters button { padding: 6px 7px; font-size: 10px; }
+  .meal-filters button > span { font-size: 9px; }
+  .detailed-meals .meal-header h3 { font-size: 13px; }
+  .detailed-meals .meal-header > span:nth-last-child(2) { font-size: 11px; }
+  .diary-entry .logged-food { display: grid; grid-template-columns: 33px minmax(0, 1fr) auto; gap: 7px 9px; }
+  .diary-entry .logged-food > div { min-width: 0; }
+  .diary-entry .logged-food > div > strong { font-size: 12px; }
+  .diary-entry .logged-food > b { min-width: 38px; font-size: 13px; }
+  .diary-entry .logged-food > .icon-button { height: 30px; width: 28px; }
+  .diary-entry .logged-food > .icon-button[aria-expanded] { grid-column: 2; grid-row: 2; justify-self: end; }
+  .diary-entry .logged-food > .icon-button:last-child { grid-column: 3; grid-row: 2; justify-self: end; }
+  .entry-nutrients { gap: 3px 9px; }
+  .entry-nutrients > span { font-size: 9px; }
+  .entry-editor input { font-size: 16px; }
+  .recent-foods { padding: 21px 19px; }
+  .quick-meal-label select { font-size: 16px; }
+  .recent-list strong { font-size: 12px; }
+  .recent-list small { font-size: 10px; }
+}
+@media (max-width: 360px) {
+  .journal-book { padding-left: 14px; padding-right: 14px; }
+  .meal-filters button { padding: 6px; font-size: 9px; gap: 4px; }
+  .journal-summary { padding-left: 16px; padding-right: 16px; }
+  .journal-summary strong { font-size: 24px; }
+  .entry-editor { gap: 7px; }
+}

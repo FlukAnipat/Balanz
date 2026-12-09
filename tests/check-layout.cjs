@@ -1,39 +1,114 @@
-// Inspect built static HTML without starting a dev or production server.
+// Render real components to static HTML, then inspect in Chromium. No server or network.
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
+const React = require("react");
+const { renderToString } = require("react-dom/server");
 const { chromium } = require("@playwright/test");
+const { loadSource } = require("./helpers/load-source.cjs");
+
+function readCSS(file) {
+  const css = fs.readFileSync(file, "utf8");
+  return css.replace(/^@import\s+["']([^"']+)["'];\s*$/gm, (_, relative) => readCSS(path.resolve(path.dirname(file), relative)))
+    .replace(/^@import.*$/gm, "");
+}
 
 (async () => {
-  const source = path.resolve(".next/server/app/index.html");
-  if (!fs.existsSync(source)) throw new Error("Run npm run build first.");
-  const css = fs.readFileSync("app/globals.css", "utf8").replace(/^@import.*$/gm, "");
-  const html = fs.readFileSync(source, "utf8")
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
-    .replace(/<link\b[^>]*>/gi, "")
-    .replace("</head>", `<style>${css}</style></head>`);
+  const { AuthProvider } = loadSource("features/auth/auth-provider");
+  const { AuthScreen } = loadSource("features/auth/auth-screen");
+  const { BalanzApp } = loadSource("features/balanz/balanz-app");
+  const { MoreDrawer } = loadSource("components/layout/more-drawer");
+  const { FoodView } = loadSource("features/food/food-view");
+  const { DesktopNavigation, Topbar } = loadSource("components/layout/app-navigation");
+  const { getDaySummary } = loadSource("lib/diary");
+  const { initialStore } = loadSource("lib/health");
+  const { formatNumber } = loadSource("lib/format");
+  const fixtureDate = "2026-12-09";
+  const fixtureEntries = [
+    { id: "fixture-1", date: fixtureDate, meal: "มื้อเช้า", foodId: 5, servings: 2 },
+    { id: "fixture-2", date: fixtureDate, meal: "มื้อกลางวัน", foodId: 1, servings: 1 },
+  ];
+  const noAction = () => {};
+  const foodFixture = React.createElement("div", { className: "app" },
+    React.createElement(DesktopNavigation, { tab: "food", onTabChange: noAction, open: noAction }),
+    React.createElement("div", { className: "main-wrap" },
+      React.createElement(Topbar, { tab: "food", name: "คุณ", dark: false, toggleTheme: noAction, open: noAction, showDrawer: noAction }),
+      React.createElement("main", null, React.createElement(FoodView, {
+        summary: getDaySummary({ ...initialStore, entries: fixtureEntries }, fixtureDate),
+        allEntries: fixtureEntries, date: fixtureDate, configured: false, formatKcal: formatNumber,
+        onAdd: noAction, onRemove: noAction, onCamera: noAction, onGoal: noAction, onUpdate: noAction, onQuickAdd: noAction,
+      })),
+    ),
+  );
+  const { MobileNavigation } = loadSource("components/layout/app-navigation");
+  const { ProgressView } = loadSource("features/progress/progress-view");
+  const progressStore = {
+    ...initialStore, entries: fixtureEntries,
+    weights: [{ date: fixtureDate, value: 60.2 }],
+    exercises: [{ id: "exercise-fixture", date: fixtureDate, name: "เดินเร็ว", minutes: 25, kcal: 108 }],
+    steps: { [fixtureDate]: { date: fixtureDate, steps: 6500, source: "manual", updatedAt: `${fixtureDate}T12:00:00Z` } },
+  };
+  const progressFixture = React.createElement("div", { className: "app" },
+    React.createElement(DesktopNavigation, { tab: "progress", onTabChange: noAction, open: noAction }),
+    React.createElement("div", { className: "main-wrap" },
+      React.createElement(Topbar, { tab: "progress", name: "คุณ", dark: false, toggleTheme: noAction, open: noAction, showDrawer: noAction }),
+      React.createElement("main", null, React.createElement(ProgressView, {
+        store: progressStore, summary: getDaySummary(progressStore, fixtureDate), date: fixtureDate,
+        formatKcal: formatNumber, open: noAction, onSelectDate: noAction, onShowFood: noAction,
+      })),
+    ),
+    React.createElement(MobileNavigation, { tab: "progress", onTabChange: noAction, open: noAction, showDrawer: noAction, drawerOpen: false }),
+  );
+  const css = readCSS(path.resolve("app/globals.css"));
+  const scenarios = {
+    login: React.createElement(AuthProvider, null, React.createElement(AuthScreen)),
+    dashboard: React.createElement(AuthProvider, null, React.createElement(BalanzApp)),
+    food: React.createElement(AuthProvider, null, foodFixture, React.createElement(MobileNavigation, { tab: "food", onTabChange: noAction, open: noAction, showDrawer: noAction, drawerOpen: false })),
+    progress: React.createElement(AuthProvider, null, progressFixture),
+    drawer: React.createElement(AuthProvider, null, React.createElement(BalanzApp), React.createElement(MoreDrawer, {
+      close() {}, open() {}, theme: "light", setTheme() {},
+    })),
+  };
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    // No outbound requests or live provider calls.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.route("**/*", route => route.abort());
-    for (const width of [320, 390, 768, 820, 1024, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      for (const theme of ["light", "dark"]) {
-        await page.setContent(html);
-        await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-        const layout = await page.evaluate(() => ({
-          width: document.documentElement.scrollWidth,
-          viewport: innerWidth,
-          bottomNav: getComputedStyle(document.querySelector(".bottom-nav")).display !== "none",
-          desktopNav: getComputedStyle(document.querySelector(".desktop-nav")).display !== "none",
-          accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
-        }));
-        assert.ok(layout.width <= layout.viewport, `${width}/${theme}: horizontal overflow (${layout.width}px)`);
-        assert.equal(layout.bottomNav, width <= 768);
-        assert.equal(layout.desktopNav, width > 768);
-        assert.equal(layout.accent, theme === "dark" ? "#b4abff" : "#6255ce");
-        console.log(`PASS ${width}px ${theme}: no overflow, expected navigation and palette`);
+    for (const [scenario, component] of Object.entries(scenarios)) {
+      const markup = renderToString(component);
+      for (const width of [320, 390, 768, 820, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 1000 });
+        for (const theme of ["light", "dark"]) {
+          await page.setContent(`<!doctype html><html lang="th" data-theme="${theme}"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body>${markup}</body></html>`);
+          const layout = await page.evaluate(() => {
+            const bottom = document.querySelector(".bottom-nav");
+            const desktop = document.querySelector(".desktop-nav");
+            const drawer = document.querySelector(".left-drawer")?.getBoundingClientRect();
+            return {
+              width: document.documentElement.scrollWidth, viewport: innerWidth,
+              bottomNav: bottom ? getComputedStyle(bottom).display !== "none" : false,
+              desktopNav: desktop ? getComputedStyle(desktop).display !== "none" : false,
+              accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
+              drawerLeft: drawer?.left, drawerWidth: drawer?.width,
+            };
+          });
+          assert.ok(layout.width <= layout.viewport, `${scenario}/${width}/${theme}: overflow (${layout.width}px)`);
+          if (scenario !== "login") {
+            assert.equal(layout.bottomNav, width <= 768);
+            assert.equal(layout.desktopNav, width > 768);
+          }
+          if (scenario === "drawer") {
+            assert.equal(layout.drawerLeft, 0, "Drawer must attach to LEFT edge");
+            assert.ok(layout.drawerWidth <= width);
+          }
+          assert.equal(layout.accent, theme === "dark" ? "#8ebcff" : "#2f6dca");
+          if (process.argv.includes("--screenshots") && [390, 1440].includes(width)) {
+            const directory = path.join(process.env.LOCALAPPDATA, "Temp", "opencode", "balanz-ui");
+            fs.mkdirSync(directory, { recursive: true });
+            await page.screenshot({ path: path.join(directory, `${scenario}-${width}-${theme}.png`), fullPage: true, animations: "disabled" });
+          }
+          console.log(`PASS ${scenario} ${width}px ${theme}: layout, navigation, palette`);
+        }
       }
     }
   } finally { await browser.close(); }
