@@ -44,5 +44,5 @@ export function authErrorMessage(error: unknown) {
   if (code === "email_not_confirmed") return "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ โดยเปิดลิงก์จากอีเมลสมัครสมาชิก";
   if (code === "over_request_rate_limit" || code === "over_email_send_rate_limit") return "ทำรายการบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่";
   if (code === "weak_password" || code === "same_password") return "กรุณาใช้รหัสผ่านใหม่ที่รัดกุมและผ่านนโยบายของระบบ";
-  return "ทำรายการไม่สำเร็จ กรุณาตรวจข้อมูล การเชื่อมต่อ และการตั้งค่า Supabase";
+  return "ยังทำรายการไม่ได้ ลองเช็กอินเทอร์เน็ตแล้วลองอีกครั้ง";
 }

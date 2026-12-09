@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
     "icons:generate": "node scripts/generate-icons.cjs",
+    "prebuild": "node scripts/check-env.cjs",
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",

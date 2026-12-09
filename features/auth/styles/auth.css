@@ -40,13 +40,7 @@
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; margin-top: 22px; }
 .auth-tabs button { min-height: 40px; padding: 9px 10px; border-radius: 7px; font-size: 13px; color: var(--muted); }
 .auth-tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 5px #00000007; font-weight: 500; }
-.auth-config-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; padding: 13px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; color: var(--muted); }
-.auth-config-note > div { flex: 1; min-width: 0; }
-.auth-config-note svg { margin-top: 2px; color: var(--accent); }
-.auth-config-note strong { font-size: 12px; font-weight: 500; color: var(--ink); }
-.auth-config-note p { font-size: 11px; line-height: 1.85; margin-top: 5px; overflow-wrap: anywhere; }
-.auth-config-note details { margin-top: 9px; }
-.auth-config-note summary { font-size: 11px; color: var(--accent); cursor: pointer; }
+.auth-unavailable { font-size: 12px; color: var(--muted); line-height: 1.85; margin-top: 16px; }
 .auth-form > label:not(.consent-checkbox) { margin-top: 18px; font-size: 13px; }
 .auth-form > label > input:not([type="checkbox"]) { min-height: 48px; font-size: 16px; }
 .auth-input { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; min-width: 0; }

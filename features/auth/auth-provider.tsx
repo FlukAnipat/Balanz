@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseBrowser } from "@/lib/supabase/browser";
-import { getPublicSupabaseIssue } from "@/lib/supabase/config";
 
 type AuthContextValue = {
   client: SupabaseClient | null;
@@ -12,7 +11,6 @@ type AuthContextValue = {
   recovering: boolean;
   guest: boolean;
   authError: string;
-  configIssue: string;
   enterGuest: () => void;
   leaveGuest: () => void;
   completeRecovery: () => void;
@@ -27,14 +25,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [recovering, setRecovering] = useState(false);
   const [guest, setGuest] = useState(false);
   const [authError, setAuthError] = useState("");
-  const configIssue = getPublicSupabaseIssue();
 
   useEffect(() => {
     let mounted = true;
     let revision = 0;
     let supabase: SupabaseClient | null = null;
     try { supabase = getSupabaseBrowser(); }
-    catch { setAuthError("การตั้งค่า Supabase ไม่ถูกต้อง กรุณาตรวจ URL และ publishable key"); }
+    catch { setAuthError("ตอนนี้ยังเข้าสู่ระบบไม่ได้ ลองใหม่อีกครั้งภายหลัง"); }
     setClient(supabase);
     if (!supabase) { setLoading(false); return; }
     // The marker is never enough to authorize a password change: a valid session is still required.
@@ -57,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const startedAt = revision;
     supabase.auth.getSession().then(({ data, error }) => {
       if (!mounted || revision !== startedAt) return;
-      if (error) setAuthError("ตรวจสถานะบัญชีไม่ได้ ลองโหลดหน้าใหม่หรือเข้าสู่ระบบอีกครั้ง");
+      if (error) setAuthError("เช็กบัญชีไม่ได้ ลองโหลดหน้าใหม่อีกครั้ง");
       setSession(data.session);
       if (data.session && recoveryLink) setRecovering(true);
       setLoading(false);
@@ -73,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null); setGuest(false); setRecovering(false);
   }
   return <AuthContext.Provider value={{
-    client, session, loading, recovering, guest, authError, configIssue,
+    client, session, loading, recovering, guest, authError,
     enterGuest: () => setGuest(true), leaveGuest: () => setGuest(false),
     completeRecovery: () => { history.replaceState(null, "", location.pathname); setRecovering(false); }, signOut,
   }}>{children}</AuthContext.Provider>;
