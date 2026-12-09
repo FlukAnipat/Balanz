@@ -39,6 +39,12 @@ npm start
 - ข้อมูลเวอร์ชันเก่ายังอ่านจาก `balanz-v1` พร้อมเพิ่มฟิลด์ข้อมูลการเดิน
 - Web manifest + service worker เก็บ shell/static assets เพื่อใช้ออฟไลน์หลังติดตั้ง cache สำเร็จ การติดตั้งขึ้นกับเบราว์เซอร์ ต้อง HTTPS หรือ localhost
 
+### ไอคอนติดตั้งแอป
+
+Balanz ใช้ตัว B สีขาวผสานวงแหวนสมดุลบนพื้นน้ำเงิน มี SVG ต้นฉบับ (`public/icon.svg`, `public/icon-maskable.svg`), PNG 192/512 สำหรับ PWA, maskable สำหรับ Android, `apple-touch-icon.png` 180px สำหรับ iPhone และ favicon 32px ไม่มีอิโมจิหรือฟอนต์ภายนอกในภาพ
+
+สร้าง PNG ใหม่จาก SVG ด้วย `npm run icons:generate` ไม่เรียกบริการภายนอก หากติดตั้งไอคอนเก่าไว้แล้ว iOS/Android อาจยัง cache ภาพเดิม ให้เปิดเว็บไซต์เวอร์ชันล่าสุดก่อน หากยังไม่เปลี่ยนให้สำรองข้อมูลแล้วนำ shortcut/แอปออกและเพิ่มลงหน้าจอหลักใหม่ การลบแอป PWA อาจลบ localStorage ของแอปด้วย
+
 ## ตั้งค่า Login ด้วย Supabase Auth
 
 ไม่ต้องสร้างตาราง database เพื่อใช้ Auth:

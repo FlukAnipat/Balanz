@@ -1,4 +1,4 @@
-const CACHE = "balanz-shell-v8";
+const CACHE = "balanz-shell-v9";
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -6,7 +6,7 @@ self.addEventListener("install", event => {
     await cache.put("/", response.clone());
     const html = await response.text();
     const assets = [...new Set([...html.matchAll(/(?:src|href)="([^"]*\/_next\/static\/[^"]+)"/g)].map(match => match[1].replaceAll("&amp;", "&")))];
-    await cache.addAll(["/icon.svg", ...assets]);
+    await cache.addAll(["/icon.svg?v=2", "/icon-192.png?v=2", "/icon-512.png?v=2", "/icon-maskable-192.png?v=2", "/icon-maskable-512.png?v=2", "/apple-touch-icon.png?v=2", ...assets]);
   })());
   self.skipWaiting();
 });
