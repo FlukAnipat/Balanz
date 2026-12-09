@@ -1,0 +1,10 @@
+{
+  "name": "Balanz — สุขภาพดี ในแบบของคุณ",
+  "short_name": "Balanz",
+  "lang": "th",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#6255ce",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

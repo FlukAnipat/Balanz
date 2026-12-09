@@ -1,0 +1,76 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { DesktopNavigation, MobileNavigation, Topbar } from "@/components/layout/app-navigation";
+import { MoreDrawer } from "@/components/layout/more-drawer";
+import { AppFooter, PageHeading, SetupBanner } from "@/components/layout/page-heading";
+import { Toast } from "@/components/ui/toast";
+import { EnergySummary } from "@/features/dashboard/components/energy-summary";
+import { TodayView } from "@/features/dashboard/today-view";
+import { FoodView } from "@/features/food/food-view";
+import { ProgressView } from "@/features/progress/progress-view";
+import { useHealthStore } from "@/hooks/use-health-store";
+import { useTheme } from "@/hooks/use-theme";
+import { useToast } from "@/hooks/use-toast";
+import { getDaySummary } from "@/lib/diary";
+import { formatNumber, offsetDate } from "@/lib/format";
+import { localDate } from "@/lib/health";
+import { AppDialogs } from "./app-dialogs";
+import { MEALS } from "./constants";
+import type { ModalKind, Tab } from "./types";
+
+// Application composition only. Feature forms own their drafts; domain modules own calculations.
+export function BalanzApp() {
+  const { store, dispatch, storageError } = useHealthStore();
+  const { theme, setTheme, resolvedDark, toggleTheme } = useTheme();
+  const { toast, notify } = useToast();
+  const [tab, setTab] = useState<Tab>("today");
+  const [modal, setModal] = useState<ModalKind | null>(null);
+  const [drawer, setDrawer] = useState(false);
+  const [date, setDate] = useState(localDate());
+  const [meal, setMeal] = useState(MEALS[0]);
+  const summary = getDaySummary(store, date);
+  const formatKcal = (value: number) => store.profile.hideCalories ? "—" : formatNumber(value);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }, []);
+
+  function open(kind: ModalKind) { setDrawer(false); setModal(kind); }
+  function addMeal(selected: string) { setMeal(selected); open("food"); }
+  function removeFood(id: string) { dispatch({ type: "food/remove", id }); }
+
+  return (
+    <div className="app">
+      <DesktopNavigation tab={tab} onTabChange={setTab} open={open}/>
+      <div className="main-wrap">
+        <Topbar tab={tab} name={store.profile.name} dark={resolvedDark} toggleTheme={toggleTheme} open={open} showDrawer={() => setDrawer(true)}/>
+        <main>
+          <PageHeading tab={tab} name={store.profile.name} date={date} changeDate={offset => setDate(offsetDate(date, offset))}/>
+          {storageError && <div className="notice" role="alert">บันทึกในเบราว์เซอร์ไม่ได้ ข้อมูลอาจหายเมื่อปิดหน้า กรุณาเปิดสิทธิ์พื้นที่เก็บข้อมูล</div>}
+          {!store.configured && <SetupBanner onSetup={() => open("profile")}/>}
+          {(tab === "today" || tab === "food") && <EnergySummary summary={summary} profile={store.profile} configured={store.configured} formatKcal={formatKcal} open={open}/>}
+          {tab === "today" && <TodayView
+            summary={summary} formatKcal={formatKcal} open={open}
+            onShowFood={() => setTab("food")} onAddMeal={addMeal} onRemoveFood={removeFood}
+            onWaterChange={amount => dispatch({ type: "water/change", date, amount })}
+            onRemoveExercise={id => dispatch({ type: "exercise/remove", id })}
+          />}
+          {tab === "food" && <FoodView entries={summary.entries} formatKcal={formatKcal} onAdd={addMeal} onRemove={removeFood}/>}
+          {tab === "progress" && <ProgressView store={store} summary={summary} date={date} formatKcal={formatKcal} open={open}/>}
+          <AppFooter onHelp={() => open("help")}/>
+        </main>
+      </div>
+      <MobileNavigation tab={tab} onTabChange={setTab} open={open} showDrawer={() => setDrawer(true)} drawerOpen={drawer}/>
+      {drawer && <MoreDrawer close={() => setDrawer(false)} open={open} theme={theme} setTheme={setTheme}/>}
+      {modal && <AppDialogs
+        modal={modal} store={store} summary={summary} date={date}
+        meal={meal} setMeal={setMeal} formatKcal={formatKcal} dispatch={dispatch}
+        close={() => setModal(null)} open={open} notify={notify}
+      />}
+      <Toast message={toast}/>
+    </div>
+  );
+}
