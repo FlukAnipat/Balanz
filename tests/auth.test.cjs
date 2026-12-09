@@ -2,6 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { loadSource } = require("./helpers/load-source.cjs");
 const { parseSupabaseConfig } = loadSource("lib/supabase/config");
+const { supabaseConfigIssue } = loadSource("lib/supabase/config");
 const { getHealthStorageKey } = loadSource("lib/storage");
 const { accountDisplayName } = loadSource("features/auth/lib/account");
 const { performAuthAction, authErrorMessage } = loadSource("features/auth/lib/actions");
@@ -19,6 +20,14 @@ test("legacy JWT accepts only anon role, never service_role", () => {
   const jwt = role => `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ role })).toString("base64url")}.signature`;
   assert.ok(parseSupabaseConfig("https://test.supabase.co", jwt("anon")));
   assert.equal(parseSupabaseConfig("https://test.supabase.co", jwt("service_role")), null);
+});
+test("config trims whitespace and rejects dashboard URLs without exposing credentials", () => {
+  assert.ok(parseSupabaseConfig(" https://test.supabase.co/ ", " sb_publishable_example "));
+  assert.equal(parseSupabaseConfig("https://supabase.com/dashboard/project/abc", "sb_publishable_example"), null);
+  assert.equal(parseSupabaseConfig("https://person:password@test.supabase.co", "sb_publishable_example"), null);
+  assert.equal(supabaseConfigIssue("https://test.supabase.co", "sb_publishable_example"), "");
+  assert.match(supabaseConfigIssue("", "sb_publishable_example"), /NEXT_PUBLIC_SUPABASE_URL/);
+  assert.ok(!supabaseConfigIssue("https://test.supabase.co", "sb_secret_private-123").includes("private-123"));
 });
 test("anonymous and two user accounts never share the same local storage key", () => {
   assert.equal(getHealthStorageKey(), "balanz-v1");

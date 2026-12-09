@@ -186,7 +186,7 @@
   .dialog-header h2 { font-size: 20px; }
   .dialog-content { padding: 19px 18px 24px; }
   .dialog label { font-size: 12px; }
-  .dialog input:not([type="checkbox"]), .dialog select, .auth-form > label > input { font-size: 16px; padding: 11px; min-height: 47px; }
+  .dialog input:not([type="checkbox"]), .dialog select, .auth-form > label > input:not([type="checkbox"]) { font-size: 16px; padding: 11px; min-height: 47px; }
   .form-row { gap: 12px; }
   .dialog .search-field input { font-size: 13px; }
   .food-result { gap: 8px; padding: 14px 0; }

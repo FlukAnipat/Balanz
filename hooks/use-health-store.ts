@@ -26,7 +26,10 @@ export function useHealthStore(userId?: string) {
     setStorageError(false);
     try {
       reduce({ type: "hydrate", store: restoreStore(localStorage.getItem(storageKey)) });
-    } catch { restoreFailed.current = true; setStorageError(true); }
+    } catch {
+      reduce({ type: "hydrate", store: initialStore });
+      restoreFailed.current = true; setStorageError(true);
+    }
     setLoadedKey(storageKey);
   }, [storageKey]);
 

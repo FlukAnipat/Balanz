@@ -9,6 +9,10 @@ export function getSupabaseBrowser() {
   if (!config) return null;
   if (!client) client = createClient(config.url, config.key, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" },
+    global: { fetch: (input, init) => fetch(input, {
+      ...init,
+      signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
+    }) },
   });
   return client;
 }

@@ -198,7 +198,11 @@ npm test
 
 Browser tests ใน `tests/e2e` อัปเดตตาม UI ใหม่แล้ว การเรียก `npm run test:e2e` จะเปิด production server ตาม Playwright config ต้อง build ก่อน (ไม่ได้จำเป็นต้องเรียกถ้าไม่ต้องการเปิดเซิร์ฟเวอร์)
 
-`npm run test:layout` render component จริงเป็น static HTML แล้วตรวจ Login / Dashboard / Food Journal / Progress Calendar / Left Drawer ที่ 320–1,440 px ทั้งสองธีม รวม 60 กรณี โดย **ไม่เปิดเซิร์ฟเวอร์และไม่เรียกเครือข่าย** ตรวจ overflow / navigation / palette ไม่ใช่การทดสอบความแม่นของ AI ข้อมูลใน layout fixture เป็นข้อมูลทดสอบ ไม่ใช่ข้อมูลตัวอย่างที่ใส่ในแอปจริง
+`npm run test:layout` render component จริงเป็น static HTML แล้วตรวจ Login / Signup / Forgot password / Dashboard / Food Journal / Progress Calendar / Left Drawer ที่ 320–1,440 px ทั้งสองธีม รวม 84 กรณี โดย **ไม่เปิดเซิร์ฟเวอร์และไม่เรียกเครือข่าย** ตรวจ overflow / navigation / palette รวม checkbox 18px และความกว้างข้อความยินยอม ป้องกัน checkbox โดนสไตล์ input ทั่วไปยืดเต็มฟอร์ม ไม่ใช่การทดสอบความแม่นของ AI ข้อมูลใน layout fixture เป็นข้อมูลทดสอบ ไม่ใช่ข้อมูลตัวอย่างที่ใส่ในแอปจริง
+
+หน้า Auth ใช้ `ConsentCheckbox` ที่แยกสไตล์จาก text input โดยเฉพาะ มีช่องยืนยันรหัสผ่าน, แสดง/ซ่อนรหัสผ่าน และเปลี่ยนแท็บด้วยลูกศร ไม่จำลอง Login สำเร็จเมื่อ Supabase ยังไม่พร้อม ข้อความ config สำหรับผู้ดูแลไม่เปิดเผยค่าคีย์ คำขอ Supabase มี timeout 20 วินาทีเพื่อไม่ให้ฟอร์มค้างไม่สิ้นสุด
+
+การโหลดข้อมูลสุขภาพตรวจโครงสร้างและช่วงตัวเลขก่อนแสดงผล หากข้อมูลเสียจะไม่เขียนทับ raw data เดิม และมี error boundary ให้ลองใหม่โดยไม่ล้างประวัติ การทดสอบไม่ใช่การรับประกันว่าไม่มีบั๊กทุกกรณี ต้องตรวจ signup/confirmation/recovery จริงบน Vercel หลังตั้งค่า Supabase อีกครั้ง
 
 `npm run build` แล้ว `npm run test:browser` ตรวจ hydration ของ production build, หน้า auth, โหมด guest, การคงข้อมูล, เมนูซ้าย และ Dark mode โดย Playwright intercept ไฟล์จาก disk ทุก request ไม่เปิด HTTP server และไม่เรียกบริการภายนอก ไม่ได้ยืนยันว่าบัญชี Supabase จริงล็อกอินได้ ต้องทดสอบจริงหลังตั้ง key และ redirect URLs ต้องติดตั้ง Playwright Chromium ก่อนหากยังไม่มี (`npx playwright install chromium`)
 

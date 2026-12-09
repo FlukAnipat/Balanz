@@ -1,4 +1,5 @@
 import { defaultProfile, initialStore, type Store } from "./health";
+import { isValidStore } from "./store-validation";
 
 export const HEALTH_STORAGE_KEY = "balanz-v1";
 export const THEME_STORAGE_KEY = "balanz-theme";
@@ -14,12 +15,14 @@ export function restoreStore(raw: string | null): Store {
   if (!value || !value.profile || !Array.isArray(value.entries) || !Array.isArray(value.weights) || !Array.isArray(value.exercises)) {
     throw new Error("ข้อมูลที่บันทึกไว้ไม่อยู่ในรูปแบบที่รองรับ");
   }
-  return {
+  const restored = {
     ...initialStore,
     ...value,
     profile: { ...defaultProfile, ...value.profile },
     steps: value.steps || {},
   };
+  if (!isValidStore(restored)) throw new Error("ข้อมูลที่บันทึกไว้ไม่สมบูรณ์ ไม่ได้เขียนทับข้อมูลเดิม");
+  return restored;
 }
 
 export function downloadBackup(store: Store, date: string) {

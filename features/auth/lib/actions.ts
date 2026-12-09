@@ -7,6 +7,9 @@ type AuthRequest =
   | { mode: "recovery"; password: string };
 
 export async function performAuthAction(client: SupabaseClient, request: AuthRequest, origin: string) {
+  if ((request.mode === "signup" || request.mode === "recovery") && (request.password.length < 8 || request.password.length > 128)) {
+    throw { code: "weak_password" };
+  }
   if (request.mode === "recovery") {
     const { error } = await client.auth.updateUser({ password: request.password });
     if (error) throw error;
@@ -19,7 +22,7 @@ export async function performAuthAction(client: SupabaseClient, request: AuthReq
     return { recoveryComplete: false, message: "" };
   }
   if (request.mode === "signup") {
-    if (!request.agreed) throw new Error("Privacy notice must be accepted");
+    if (!request.agreed || !request.name.trim()) throw new Error("Name and privacy notice must be provided");
     const { data, error } = await client.auth.signUp({
       email, password: request.password,
       options: { emailRedirectTo: `${origin}/`, data: { display_name: request.name.trim(), privacy_notice_version: "2026-12" } },

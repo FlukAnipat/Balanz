@@ -62,6 +62,8 @@ function readCSS(file) {
   const css = readCSS(path.resolve("app/globals.css"));
   const scenarios = {
     login: React.createElement(AuthProvider, null, React.createElement(AuthScreen)),
+    signup: React.createElement(AuthProvider, null, React.createElement(AuthScreen, { initialMode: "signup" })),
+    forgot: React.createElement(AuthProvider, null, React.createElement(AuthScreen, { initialMode: "forgot" })),
     dashboard: React.createElement(AuthProvider, null, React.createElement(BalanzApp)),
     food: React.createElement(AuthProvider, null, foodFixture, React.createElement(MobileNavigation, { tab: "food", onTabChange: noAction, open: noAction, showDrawer: noAction, drawerOpen: false })),
     progress: React.createElement(AuthProvider, null, progressFixture),
@@ -80,6 +82,10 @@ function readCSS(file) {
         await page.setViewportSize({ width, height: 1000 });
         for (const theme of ["light", "dark"]) {
           await page.setContent(`<!doctype html><html lang="th" data-theme="${theme}"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body>${markup}</body></html>`);
+          await page.locator('img[src^="/icon.svg"]').evaluateAll((images, svg) => {
+            // Static layout tests intentionally block networking; embed the actual local SVG.
+            for (const image of images) image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+          }, fs.readFileSync(path.resolve("public/icon.svg"), "utf8"));
           const layout = await page.evaluate(() => {
             const bottom = document.querySelector(".bottom-nav");
             const desktop = document.querySelector(".desktop-nav");
@@ -93,9 +99,19 @@ function readCSS(file) {
             };
           });
           assert.ok(layout.width <= layout.viewport, `${scenario}/${width}/${theme}: overflow (${layout.width}px)`);
-          if (scenario !== "login") {
+          if (!["login", "signup", "forgot"].includes(scenario)) {
             assert.equal(layout.bottomNav, width <= 768);
             assert.equal(layout.desktopNav, width > 768);
+          }
+          if (scenario === "signup") {
+            const consent = await page.evaluate(() => {
+              const input = document.querySelector('.consent-checkbox input').getBoundingClientRect();
+              const text = document.querySelector('.consent-copy').getBoundingClientRect();
+              return { width: input.width, height: input.height, textWidth: text.width, textHeight: text.height };
+            });
+            assert.ok(consent.width <= 20 && consent.height <= 20, `Checkbox stretched at ${width}px`);
+            assert.ok(consent.textWidth >= 150, `Consent copy squeezed at ${width}px`);
+            assert.ok(consent.textHeight < 180, `Consent copy wrapping into a vertical column at ${width}px`);
           }
           if (scenario === "drawer") {
             assert.equal(layout.drawerLeft, 0, "Drawer must attach to LEFT edge");

@@ -18,6 +18,9 @@ const root = path.resolve(__dirname, "..");
       if (url.origin !== "https://balanz.test") return route.abort();
       if (url.pathname === "/") return route.fulfill({ contentType: "text/html", body: html });
       if (url.pathname === "/api/analyze") return route.fulfill({ json: { available: false, providers: [] } });
+      if (["/icon.svg", "/favicon-32.png", "/apple-touch-icon.png"].includes(url.pathname)) {
+        return route.fulfill({ path: path.join(root, "public", url.pathname) });
+      }
       if (url.pathname.startsWith("/_next/static/")) {
         const file = path.join(root, ".next/static", url.pathname.slice("/_next/static/".length));
         if (fs.existsSync(file)) return route.fulfill({ path: file });
@@ -28,6 +31,26 @@ const root = path.resolve(__dirname, "..");
     await expect(page.getByRole("heading", { name: "ยินดีต้อนรับกลับมา" })).toBeVisible();
     await page.getByRole("tab", { name: "สมัครสมาชิก" }).click();
     await expect(page.getByLabel("ชื่อที่ใช้แสดง")).toBeVisible();
+    for (const width of [320, 390, 820, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const geometry = await page.locator(".consent-checkbox").evaluate(label => {
+        const input = label.querySelector("input").getBoundingClientRect();
+        const copy = label.querySelector(".consent-copy").getBoundingClientRect();
+        return { width: input.width, height: input.height, copyWidth: copy.width, copyHeight: copy.height, overflow: document.documentElement.scrollWidth > innerWidth };
+      });
+      if (geometry.width > 20 || geometry.height > 20 || geometry.copyWidth < 150 || geometry.copyHeight > 180 || geometry.overflow) {
+        throw new Error(`Signup regression at ${width}px: ${JSON.stringify(geometry)}`);
+      }
+    }
+    await page.getByRole("checkbox", { name: /รับทราบว่าอีเมล/ }).check();
+    await expect(page.getByRole("checkbox", { name: /รับทราบว่าอีเมล/ })).toBeChecked();
+    await page.getByLabel("รหัสผ่าน", { exact: true }).fill("Example-password-123");
+    await page.getByRole("button", { name: "แสดงรหัสผ่าน", exact: true }).click();
+    await expect(page.getByLabel("รหัสผ่าน", { exact: true })).toHaveAttribute("type", "text");
+    await page.getByRole("tab", { name: "สมัครสมาชิก" }).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("tab", { name: "เข้าสู่ระบบ", exact: true })).toBeFocused();
+    await expect(page.getByLabel("รหัสผ่าน", { exact: true })).toHaveValue("");
     await page.getByRole("tab", { name: "เข้าสู่ระบบ", exact: true }).click();
     await page.getByRole("button", { name: "ลืมรหัสผ่าน?" }).click();
     await expect(page.getByRole("heading", { name: "ลืมรหัสผ่าน?" })).toBeVisible();
@@ -103,7 +126,31 @@ const root = path.resolve(__dirname, "..");
     await page.keyboard.press("ArrowRight");
     await expect(page.locator(`.calendar-day[data-date="${calendarDates.today}"]`)).toBeFocused();
     await expect(page.locator(".calendar-selected")).toContainText("225 kcal");
+    await page.getByRole("button", { name: "บันทึกน้ำหนักวันที่เลือก", exact: true }).click();
+    await page.getByLabel("น้ำหนัก (กก.)", { exact: true }).fill("60.5");
+    await page.getByRole("dialog").getByRole("button", { name: "บันทึกน้ำหนัก", exact: false }).click();
+    await expect(page.locator(".calendar-selected")).toContainText("60.5 กก.");
+    await page.getByRole("navigation", { name: "เมนูหลักบนมือถือ" }).getByRole("button", { name: "วันนี้", exact: true }).click();
+    await page.getByRole("button", { name: "บันทึกกิจกรรม", exact: false }).click();
+    await page.getByLabel("ระยะเวลา (นาที)").fill("30");
+    await page.getByRole("dialog").getByRole("button", { name: "บันทึกกิจกรรม", exact: false }).click();
+    await expect(page.locator(".movement-main")).toContainText("30");
+    await page.getByRole("button", { name: "เพิ่มข้อมูลการเดิน", exact: true }).click();
+    await page.getByRole("spinbutton").fill("6500");
+    await page.getByRole("button", { name: "บันทึกยอดรวมของวันที่เลือก", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".step-number")).toContainText("6,500");
+    await page.locator(".scan-food").click();
+    await expect(page.getByRole("dialog")).toContainText("ยังไม่ได้เปิดใช้ AI");
+    await page.keyboard.press("Escape");
+    // Invalid local data must not crash the UI or silently overwrite the original.
+    await page.evaluate(() => localStorage.setItem("balanz-v1", '{"profile":{},"entries":[null],"weights":[],"exercises":[]}'));
+    await page.reload();
+    await page.getByRole("button", { name: "ลองใช้โดยไม่เข้าสู่ระบบ", exact: false }).click();
+    await expect(page.locator('.notice[role="alert"]')).toContainText("ระบบจะไม่เขียนทับ");
+    const raw = await page.evaluate(() => localStorage.getItem("balanz-v1"));
+    if (!raw.includes("[null]")) throw new Error("Corrupt saved data was silently overwritten");
     if (errors.length) throw new Error(`Browser errors: ${errors.join("; ")}`);
-    console.log("PASS hydration, auth, diary, calendar selection/keyboard, persistence, LEFT drawer and dark theme (zero external requests)");
+    console.log("PASS signup checkbox/keyboard/password visibility, auth screens, diary, calendar, weight, exercise, steps, camera fallback, persistence and corrupt-data protection (zero external requests)");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

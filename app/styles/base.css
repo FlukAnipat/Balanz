@@ -60,6 +60,11 @@ input, select { min-width: 0; }
 .toast { position: fixed; bottom: 26px; left: calc(50% + 125px); transform: translateX(-50%); z-index: 200; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 35px); padding: 14px 20px; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 40px #0002; background: var(--surface); color: var(--ink); font-size: 13px; }
 .toast svg { color: var(--accent); }
 .spin { animation: spin 1s linear infinite; }
+.app-error { max-width: 540px; min-height: 90dvh; padding: 50px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.app-error > span { background: var(--accent-soft); color: var(--accent); border-radius: 17px; padding: 18px; margin-bottom: 20px; display: grid; place-items: center; }
+.app-error h1 { font-size: 25px; }
+.app-error p { font-size: 13px; color: var(--muted); line-height: 2; margin: 12px 0 22px; }
+.app-error > .text-button { margin-top: 9px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes slide-from-left { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) {

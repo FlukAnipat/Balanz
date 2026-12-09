@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Check, Eye, EyeOff, Flame, Footprints, KeyRound, Layers, LoaderCircle, LockKeyhole, Mail, Moon, ShieldCheck, Sparkles, Sun, Utensils } from "lucide-react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Check, Eye, EyeOff, Flame, Footprints, KeyRound, LoaderCircle, LockKeyhole, Mail, Moon, ShieldCheck, Sparkles, Sun, Utensils } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
 import { useAuth } from "./auth-provider";
 import { authErrorMessage, performAuthAction } from "./lib/actions";
+import { ConsentCheckbox } from "@/components/ui/consent-checkbox";
 
-type Mode = "login" | "signup" | "forgot";
+export type AuthMode = "login" | "signup" | "forgot";
 
-export function AuthScreen() {
+export function AuthScreen({ initialMode = "login" }: { initialMode?: AuthMode }) {
   const auth = useAuth();
   const { resolvedDark, toggleTheme } = useTheme();
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -20,16 +21,28 @@ export function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const pending = useRef(false);
+  const [passwordConfirm, setPasswordConfirm] = useState("");
   const recovery = auth.recovering;
   const configured = Boolean(auth.client);
 
-  function changeMode(next: Mode) {
+  function changeMode(next: AuthMode) {
     if (busy) return;
-    setMode(next); setPassword(""); setError(""); setMessage(""); setVisible(false);
+    setMode(next); setPassword(""); setPasswordConfirm(""); setError(""); setMessage(""); setVisible(false);
+  }
+  function navigateTabs(event: KeyboardEvent<HTMLButtonElement>) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key) || busy) return;
+    event.preventDefault();
+    const next = event.key === "Home" ? "login" : event.key === "End" ? "signup" : mode === "login" ? "signup" : "login";
+    changeMode(next);
+    document.getElementById(`auth-tab-${next}`)?.focus();
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!auth.client || busy) return;
+    if (!auth.client || pending.current) return;
+    if ((mode === "signup" || recovery) && password !== passwordConfirm) { setError("รหัสผ่านทั้งสองช่องไม่ตรงกัน กรุณาตรวจสอบอีกครั้ง"); return; }
+    if (mode === "signup" && !name.trim()) { setError("กรุณากรอกชื่อที่ใช้แสดง"); return; }
+    pending.current = true;
     setBusy(true); setError(""); setMessage("");
     try {
       const result = await performAuthAction(auth.client,
@@ -43,19 +56,19 @@ export function AuthScreen() {
       if (result.recoveryComplete) auth.completeRecovery();
     } catch (error) {
       setError(authErrorMessage(error));
-    } finally { setBusy(false); }
+    } finally { pending.current = false; setBusy(false); }
   }
 
   return (
     <div className="auth-page">
       <header className="auth-topbar">
-        <a href="/" className="auth-brand"><span><Layers size={21}/></span>balanz<span>.</span></a>
+        <a href="/" className="auth-brand"><span className="auth-app-icon"><img src="/icon.svg?v=2" alt="" width={36} height={36}/></span>balanz<span>.</span></a>
         <div><span className="auth-top-note">YOUR HEALTH, YOUR BALANCE</span><button className="icon-button" aria-label={resolvedDark ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"} onClick={toggleTheme}>{resolvedDark ? <Sun size={20}/> : <Moon size={20}/>}</button></div>
       </header>
       <main className="auth-main">
         <section className="auth-story">
           <span className="auth-kicker"><span/>A LITTLE BETTER, EVERY DAY</span>
-          <h1>สุขภาพที่ดี<br/>เริ่มที่<span>สมดุลของคุณ.</span></h1>
+          <h1>ดูแลตัวเอง<br/>ให้พอดี<span>ในแบบของคุณ.</span></h1>
           <p>รู้ว่าวันนี้กินไปเท่าไหร่ ขยับไปแค่ไหน<br className="desktop-break"/>และค่อย ๆ ไปถึงเป้าหมาย โดยไม่กดดันตัวเอง</p>
           <div className="auth-preview" aria-label="ตัวอย่างหน้าสรุป ไม่ใช่ข้อมูลของผู้ใช้">
             <div className="preview-header"><span><Flame size={17}/>พลังงานวันนี้</span><small>ตัวอย่างหน้าสรุป</small></div>
@@ -72,15 +85,16 @@ export function AuthScreen() {
           <h2>{recovery ? "ตั้งรหัสผ่านใหม่" : mode === "signup" ? "เริ่มต้นดูแลตัวเอง" : mode === "forgot" ? "ลืมรหัสผ่าน?" : "ยินดีต้อนรับกลับมา"}</h2>
           <p className="auth-card-description">{recovery ? "เลือกรหัสผ่านใหม่ที่ไม่ซ้ำกับบัญชีอื่น" : mode === "signup" ? "สร้างบัญชีของคุณ ฟรี ไม่มีบัตรเครดิต" : mode === "forgot" ? "เราจะส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมลของคุณ" : "เข้าสู่ระบบ แล้วเริ่มสร้างสมดุลในวันนี้"}</p>
           {auth.loading && <p className="field-help" role="status">กำลังตรวจสถานะบัญชี…</p>}
-          {!recovery && mode !== "forgot" && <div className="auth-tabs" role="tablist" aria-label="ประเภทบัญชี"><button type="button" role="tab" aria-selected={mode === "login"} onClick={() => changeMode("login")}>เข้าสู่ระบบ</button><button type="button" role="tab" aria-selected={mode === "signup"} onClick={() => changeMode("signup")}>สมัครสมาชิก</button></div>}
-          {(!configured && !auth.loading) && <div className="auth-config-note"><ShieldCheck size={18}/><div><strong>ยังไม่ได้เชื่อม Supabase Auth</strong><p>ตั้งค่า URL และ publishable key ก่อนใช้บัญชีจริง หรือทดลองบันทึกในเครื่องก่อนได้</p></div></div>}
+          {!recovery && mode !== "forgot" && <div className="auth-tabs" role="tablist" aria-label="ประเภทบัญชี">{(["login", "signup"] as const).map(tab => <button key={tab} id={`auth-tab-${tab}`} type="button" role="tab" aria-controls="auth-form-panel" aria-selected={mode === tab} tabIndex={mode === tab ? 0 : -1} disabled={busy} onKeyDown={navigateTabs} onClick={() => changeMode(tab)}>{tab === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}</button>)}</div>}
+          {(!configured && !auth.loading) && <div className="auth-config-note"><ShieldCheck size={18}/><div><strong>ระบบบัญชียังไม่พร้อมใช้งาน</strong><p>ยังบันทึกสุขภาพในเครื่องได้ผ่านโหมดทดลอง โดยไม่ต้องสมัครสมาชิก</p><details><summary>สำหรับผู้ดูแลเว็บไซต์</summary><p>{auth.configIssue || "ตรวจ NEXT_PUBLIC_SUPABASE_URL และ publishable key บน Vercel แล้ว Redeploy เพื่อโหลดค่าใหม่"}</p><p>หลังแก้ Environment Variables ต้อง build / deploy ใหม่ ค่าใน .env ของคอมจะไม่อัปเดตเว็บไซต์เอง</p></details></div></div>}
           {auth.authError && <div className="notice" role="alert">{auth.authError}</div>}
-          <form className="auth-form" onSubmit={submit}>
+          <form id="auth-form-panel" className="auth-form" onSubmit={submit} aria-busy={busy} aria-label={recovery ? "ตั้งรหัสผ่านใหม่" : mode === "signup" ? "ฟอร์มสมัครสมาชิก" : mode === "forgot" ? "ขอตั้งรหัสผ่านใหม่" : "ฟอร์มเข้าสู่ระบบ"}>
             {mode === "signup" && !recovery && <label>ชื่อที่ใช้แสดง<input autoComplete="nickname" maxLength={40} required value={name} onChange={event => setName(event.target.value)} placeholder="ชื่อเล่นของคุณ" disabled={busy}/></label>}
             {!recovery && <label>อีเมล<div className="auth-input"><Mail size={18}/><input type="email" autoComplete="email" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" disabled={busy}/></div></label>}
             {(recovery || mode !== "forgot") && <label>{recovery ? "รหัสผ่านใหม่" : "รหัสผ่าน"}<div className="auth-input"><LockKeyhole size={18}/><input type={visible ? "text" : "password"} autoComplete={mode === "signup" || recovery ? "new-password" : "current-password"} required minLength={mode === "signup" || recovery ? 8 : 1} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} placeholder={mode === "signup" || recovery ? "อย่างน้อย 8 ตัวอักษร" : "กรอกรหัสผ่านของคุณ"} disabled={busy}/><button type="button" className="icon-button" aria-label={visible ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div></label>}
             {mode === "login" && !recovery && <button className="forgot-link" type="button" onClick={() => changeMode("forgot")}>ลืมรหัสผ่าน?</button>}
-            {mode === "signup" && !recovery && <label className="checkbox-label"><input type="checkbox" required checked={agreed} onChange={event => setAgreed(event.target.checked)}/><span>รับทราบว่าอีเมลใช้สำหรับบัญชี ส่วนข้อมูลอาหารและสุขภาพในเวอร์ชันนี้ยังเก็บในเบราว์เซอร์ ไม่ได้ซิงก์ขึ้นคลาวด์</span></label>}
+            {(mode === "signup" || recovery) && <><p className="auth-password-hint">ใช้รหัสผ่านอย่างน้อย 8 ตัวอักษร และไม่ซ้ำกับบัญชีอื่น</p><label>ยืนยันรหัสผ่าน<div className="auth-input"><LockKeyhole size={18}/><input type={visible ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} value={passwordConfirm} onChange={event => setPasswordConfirm(event.target.value)} placeholder="กรอกรหัสผ่านอีกครั้ง" disabled={busy}/></div></label></>}
+            {mode === "signup" && !recovery && <ConsentCheckbox name="privacy-notice" required checked={agreed} onChange={setAgreed} disabled={busy}>รับทราบว่าอีเมลใช้สำหรับบัญชี ส่วนข้อมูลอาหารและสุขภาพยังเก็บในเบราว์เซอร์นี้ ไม่ได้ซิงก์ขึ้นคลาวด์</ConsentCheckbox>}
             {error && <div className="notice" role="alert">{error}</div>}
             {message && <div className="auth-success" role="status"><Check size={18}/><span>{message}</span></div>}
             <button className="button primary full auth-submit" type="submit" disabled={!configured || busy || auth.loading}>{busy ? <LoaderCircle size={19} className="spin"/> : <ArrowRight size={18}/>} {busy ? "กำลังดำเนินการ…" : recovery ? "บันทึกรหัสผ่านใหม่" : mode === "signup" ? "สร้างบัญชีฟรี" : mode === "forgot" ? "ส่งลิงก์ตั้งรหัสผ่านใหม่" : "เข้าสู่ระบบ"}</button>

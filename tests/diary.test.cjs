@@ -83,6 +83,15 @@ test("invalid persisted data is rejected instead of treated as a valid empty acc
   assert.throws(() => restoreStore("null"));
   assert.throws(() => restoreStore('{"profile":{}}'));
 });
+test("malformed records, invalid profile numbers and invalid dates cannot crash the UI on restore", () => {
+  for (const bad of [
+    { ...initialStore, entries: [null] },
+    { ...initialStore, profile: { ...initialStore.profile, height: 0 } },
+    { ...initialStore, weights: [{ date: "2026-02-30", value: 60 }] },
+    { ...initialStore, steps: { "2026-12-09": null } },
+    { ...initialStore, exercises: [{ id: "a", date: "2026-12-09", name: "วิ่ง", minutes: -1, kcal: 0 }] },
+  ]) assert.throws(() => restoreStore(JSON.stringify(bad)));
+});
 test("date navigation uses local calendar across year boundaries", () => {
   assert.equal(offsetDate("2026-12-31", 1), "2027-01-01");
   assert.equal(offsetDate("2026-01-01", -1), "2025-12-31");

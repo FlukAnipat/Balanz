@@ -16,9 +16,12 @@ export function useDialog(close: () => void) {
       if (event.key === "Escape") closeRef.current();
       if (event.key !== "Tab") return;
       const items = Array.from(ref.current?.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]',
+        'button:not(:disabled), input:not([type="hidden"]):not(:disabled), select:not(:disabled), a[href], summary',
       ) || []).filter(element => element.getClientRects().length);
-      if (event.shiftKey && document.activeElement === items[0]) {
+      if (!items.length) { event.preventDefault(); return; }
+      if (!ref.current?.contains(document.activeElement)) {
+        event.preventDefault(); items[0]?.focus();
+      } else if (event.shiftKey && document.activeElement === items[0]) {
         event.preventDefault(); items.at(-1)?.focus();
       } else if (!event.shiftKey && document.activeElement === items.at(-1)) {
         event.preventDefault(); items[0]?.focus();

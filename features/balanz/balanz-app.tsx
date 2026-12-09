@@ -51,7 +51,7 @@ export function BalanzApp() {
         <Topbar tab={tab} name={store.profile.name} dark={resolvedDark} toggleTheme={toggleTheme} open={open} showDrawer={() => setDrawer(true)}/>
         <main>
           <PageHeading tab={tab} name={store.profile.name} date={date} changeDate={offset => setDate(offsetDate(date, offset))}/>
-          {storageError && <div className="notice" role="alert">บันทึกในเบราว์เซอร์ไม่ได้ ข้อมูลอาจหายเมื่อปิดหน้า กรุณาเปิดสิทธิ์พื้นที่เก็บข้อมูล</div>}
+          {storageError && <div className="notice" role="alert">อ่านหรือบันทึกข้อมูลในเบราว์เซอร์ไม่ได้ ระบบจะไม่เขียนทับข้อมูลที่อ่านไม่สำเร็จ ตรวจสิทธิ์พื้นที่เก็บข้อมูลและอย่าล้างข้อมูลก่อนสำรอง หากบันทึกใหม่ขณะนี้อาจหายเมื่อปิดหน้า</div>}
           {tab === "today" && ready && !store.configured && <SetupBanner onSetup={() => open("profile")}/>}
           {tab === "today" && <EnergySummary summary={summary} profile={store.profile} configured={store.configured} formatKcal={formatKcal} open={open}/>}
           {tab === "today" && <TodayView
