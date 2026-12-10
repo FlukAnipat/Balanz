@@ -11,3 +11,4 @@
 @import "../features/progress/styles/calendar.css";
 @import "../features/auth/styles/auth.css";
 @import "./styles/responsive.css";
+@import "./styles/depth.css";

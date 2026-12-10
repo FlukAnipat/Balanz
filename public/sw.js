@@ -1,4 +1,4 @@
-const CACHE = "balanz-shell-v19";
+const CACHE = "balanz-shell-v20";
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);

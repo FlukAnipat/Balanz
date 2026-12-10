@@ -142,5 +142,30 @@ function readCSS(file) {
         }
       }
     }
+    // Test the actual visual effects, not just their CSS declarations.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.setContent(`<html lang="th"><head><style>${css}</style></head><body>${renderToString(scenarios.dashboard)}</body></html>`);
+    const depth = await page.locator(".remaining > .progress-ring").evaluate(element => ({
+      surface: getComputedStyle(element, "::before").content,
+      shadow: getComputedStyle(element, "::before").boxShadow,
+      entrance: getComputedStyle(document.querySelector(".energy-card")).animationName,
+    }));
+    assert.notEqual(depth.surface, "none");
+    assert.notEqual(depth.shadow, "none");
+    assert.equal(depth.entrance, "depth-arrive");
+    const add = page.locator(".quick-actions .button.primary");
+    await add.hover();
+    await page.evaluate(() => document.getAnimations().forEach(animation => animation.finish()));
+    const hover = await add.evaluate(element => getComputedStyle(element).transform);
+    assert.notEqual(hover, "none", "Desktop buttons should lift on hover");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const reduced = await page.locator(".energy-card").evaluate(element => ({
+      animation: getComputedStyle(element).animationName,
+      transition: getComputedStyle(document.querySelector(".quick-actions .button")).transitionDuration,
+    }));
+    assert.equal(reduced.animation, "none");
+    assert.equal(reduced.transition, "0s");
+    console.log("PASS 3D ring depth, desktop button lift, entrance effects and reduced-motion accessibility");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
