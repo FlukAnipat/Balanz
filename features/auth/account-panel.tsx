@@ -14,9 +14,9 @@ export function AccountPanel() {
     <div className="account-panel">
       <div className="account-identity"><span><UserRound size={28}/></span><div><h3>{auth.session ? accountDisplayName(auth.session.user.user_metadata) : "ใช้งานแบบไม่เข้าสู่ระบบ"}</h3><p>{auth.session ? "คุณเข้าสู่ระบบแล้ว" : "บันทึกได้เลย ข้อมูลจะอยู่ในเครื่องนี้"}</p></div></div>
       {auth.session && <div className="account-email"><Mail size={18}/><span>{auth.session.user.email}</span><span className="account-verified"><CheckIcon/>เข้าสู่ระบบแล้ว</span></div>}
-      <div className="account-info"><HardDrive size={21}/><div><strong>ข้อมูลสุขภาพยังเก็บในเครื่อง</strong><p>ยังไม่ซิงก์ข้ามอุปกรณ์</p></div></div>
+      <div className="account-info"><HardDrive size={21}/><div><strong>{auth.session ? "ประวัติสุขภาพของบัญชีคุณ" : "ข้อมูลสุขภาพยังเก็บในเครื่อง"}</strong><p>{auth.session ? "ซิงก์ข้ามอุปกรณ์เมื่อเชื่อมต่ออินเทอร์เน็ต ดูสถานะการบันทึกที่หน้าหลัก" : "เข้าสู่ระบบเพื่อบันทึกออนไลน์"}</p></div></div>
       <Details title="การเก็บข้อมูลและบัญชี">
-        <p>แต่ละบัญชีมีบันทึกแยกกัน ข้อมูลที่บันทึกก่อนสมัครจะไม่ย้ายเข้าบัญชีเอง</p>
+        <p>แต่ละบัญชีมีบันทึกแยกกัน ข้อมูลโหมดทดลองไม่ย้ายเข้าบัญชีเอง เมื่อออฟไลน์ รายการจะรอส่งในเครื่องนี้</p>
         <p><ShieldCheck size={15}/> ออกจากระบบแล้วประวัติยังอยู่ หากใช้เครื่องร่วมกับผู้อื่น ควรสำรองและลบข้อมูลผ่านเมนูความเป็นส่วนตัว</p>
         <p>ลบประวัติแล้วบัญชียังอยู่ หากต้องการลบบัญชีด้วย ให้ติดต่อผู้ดูแลแอป</p>
       </Details>

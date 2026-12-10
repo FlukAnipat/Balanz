@@ -5,3 +5,5 @@
 .ui-details-content { padding: 8px 0 12px; overflow-wrap: anywhere; }
 .ui-details-content > p + p { margin-top: 8px; }
 .ui-details-content .field-help { margin-top: 6px; }
+.cloud-status { display: flex; align-items: center; justify-content: flex-end; gap: 12px; color: var(--muted); font-size: 11px; margin: -8px 0 18px; }
+.cloud-status .text-button { font-size: 11px; }

@@ -21,7 +21,7 @@ export function healthReducer(store: Store, action: HealthAction): Store {
   switch (action.type) {
     case "hydrate": return action.store;
     case "profile/save": return { ...store, profile: action.profile, configured: true };
-    case "food/add": return { ...store, entries: [...store.entries, ...action.entries] };
+    case "food/add": return { ...store, entries: [...store.entries, ...action.entries.filter(item => !store.entries.some(entry => entry.id === item.id))] };
     case "food/remove": return { ...store, entries: store.entries.filter(entry => entry.id !== action.id) };
     case "food/update-servings": {
       if (!Number.isFinite(action.servings) || action.servings < .25 || action.servings > 10) return store;
@@ -37,7 +37,7 @@ export function healthReducer(store: Store, action: HealthAction): Store {
       ...store,
       weights: [...store.weights.filter(weight => weight.date !== action.weight.date), action.weight].sort((a, b) => a.date.localeCompare(b.date)),
     };
-    case "exercise/add": return { ...store, exercises: [...store.exercises, action.exercise] };
+    case "exercise/add": return store.exercises.some(item => item.id === action.exercise.id) ? store : { ...store, exercises: [...store.exercises, action.exercise] };
     case "exercise/remove": return { ...store, exercises: store.exercises.filter(entry => entry.id !== action.id) };
     case "steps/save": return { ...store, steps: { ...store.steps, ...Object.fromEntries(action.days.map(day => [day.date, day])) } };
     case "steps/remove": {
