@@ -1,4 +1,5 @@
-import { ArrowRight, Heart, Plus } from "lucide-react";
+import { ArrowRight, Heart, Plus, Scale, Target, CalendarCheck } from "lucide-react";
+import { SculptedIcon } from "@/components/ui/sculpted-icon";
 import { GOAL_NAMES } from "@/features/balanz/constants";
 import type { FormatKcal, OpenModal } from "@/features/balanz/types";
 import { getWeekSummary, type DaySummary } from "@/lib/diary";
@@ -14,9 +15,9 @@ export function ProgressView({ store, summary, date, formatKcal, open, onSelectD
   return (
     <>
       <div className="progress-stats">
-        <article className="card"><span>น้ำหนักล่าสุด</span><strong className="weight-summary">{summary.weights.at(-1)?.value ?? "—"} <small>กก.</small></strong><button className="text-button" onClick={() => open("weight")}><Plus size={17}/>บันทึกน้ำหนัก</button></article>
-        <article className="card"><span>เป้าหมายปัจจุบัน</span><strong className="goal-stat">{GOAL_NAMES[store.profile.goal]}</strong><button className="text-button" onClick={() => open("profile")}>ปรับเป้าหมาย <ArrowRight size={16}/></button></article>
-        <article className="card"><span>บันทึกอาหารแล้ว</span><strong>{new Set(store.entries.map(entry => entry.date)).size} <small>วัน</small></strong><p className="muted">ความสม่ำเสมอสำคัญกว่าความสมบูรณ์แบบ</p></article>
+        <article className="card"><div className="stat-heading"><span>น้ำหนักล่าสุด</span><SculptedIcon size="small"><Scale size={18}/></SculptedIcon></div><strong className="weight-summary">{summary.weights.at(-1)?.value ?? "—"} <small>กก.</small></strong><button className="text-button" onClick={() => open("weight")}><Plus size={17}/>บันทึกน้ำหนัก</button></article>
+        <article className="card"><div className="stat-heading"><span>เป้าหมายปัจจุบัน</span><SculptedIcon size="small"><Target size={18}/></SculptedIcon></div><strong className="goal-stat">{GOAL_NAMES[store.profile.goal]}</strong><button className="text-button" onClick={() => open("profile")}>ปรับเป้าหมาย <ArrowRight size={16}/></button></article>
+        <article className="card"><div className="stat-heading"><span>บันทึกอาหารแล้ว</span><SculptedIcon size="small"><CalendarCheck size={18}/></SculptedIcon></div><strong>{new Set(store.entries.map(entry => entry.date)).size} <small>วัน</small></strong><p className="muted">ทีละมื้อ ทุกวัน</p></article>
       </div>
       <ActivityCalendar store={store} date={date} onSelect={onSelectDate} onShowFood={onShowFood} formatKcal={formatKcal} open={open}/>
       <article className="card">

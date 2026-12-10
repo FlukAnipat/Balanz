@@ -23,6 +23,7 @@ function readCSS(file) {
   const { PhotoReview } = loadSource("features/food/components/photo-review");
   const { estimate, eggNutrition } = require("./helpers/photo-fixture.cjs");
   const { Dialog } = loadSource("components/ui/dialog");
+  const { AppDialogs } = loadSource("features/balanz/app-dialogs");
   const { DesktopNavigation, Topbar } = loadSource("components/layout/app-navigation");
   const { getDaySummary } = loadSource("lib/diary");
   const { initialStore } = loadSource("lib/health");
@@ -65,6 +66,13 @@ function readCSS(file) {
     React.createElement(MobileNavigation, { tab: "progress", onTabChange: noAction, open: noAction, showDrawer: noAction, drawerOpen: false }),
   );
   const css = readCSS(path.resolve("app/globals.css"));
+  const dialogFixture = modal => React.createElement(AuthProvider, null,
+    React.createElement(BalanzApp),
+    React.createElement(AppDialogs, {
+      modal, store: progressStore, summary: getDaySummary(progressStore, fixtureDate), date: fixtureDate,
+      meal: "มื้อเช้า", setMeal: noAction, formatKcal: formatNumber, dispatch: noAction,
+      close: noAction, open: noAction, notify: noAction,
+    }));
   const scenarios = {
     login: React.createElement(AuthProvider, null, React.createElement(AuthScreen)),
     signup: React.createElement(AuthProvider, null, React.createElement(AuthScreen, { initialMode: "signup" })),
@@ -82,6 +90,12 @@ function readCSS(file) {
       } }))),
     food: React.createElement(AuthProvider, null, foodFixture, React.createElement(MobileNavigation, { tab: "food", onTabChange: noAction, open: noAction, showDrawer: noAction, drawerOpen: false })),
     progress: React.createElement(AuthProvider, null, progressFixture),
+    profileForm: dialogFixture("profile"),
+    exerciseForm: dialogFixture("exercise"),
+    stepsForm: dialogFixture("health"),
+    weightForm: dialogFixture("weight"),
+    privacy: dialogFixture("help"),
+    account: dialogFixture("account"),
     drawer: React.createElement(AuthProvider, null, React.createElement(BalanzApp), React.createElement(MoreDrawer, {
       close() {}, open() {}, theme: "light", setTheme() {},
     })),

@@ -21,6 +21,13 @@
   --hero: #2f6dca;
   --hero-ink: #ffffff;
   --shadow: 0 4px 28px #1e3f6204;
+  --radius-card: 22px;
+  --radius-control: 12px;
+  --radius-panel: 16px;
+  --border-strong: #cfdae7;
+  --control-bg: #f8fafc;
+  --surface-raised: #ffffff;
+  --elevation-soft: 0 2px 5px #203f6005, 0 16px 40px -25px #203f6024;
 }
 
 :root[data-theme="dark"] {
@@ -46,4 +53,8 @@
   --hero: #233750;
   --hero-ink: #edf3fa;
   --shadow: 0 4px 28px #0000000a;
+  --border-strong: #415670;
+  --control-bg: #172330;
+  --surface-raised: #243344;
+  --elevation-soft: 0 2px 5px #00000012, 0 16px 40px -25px #00000060;
 }

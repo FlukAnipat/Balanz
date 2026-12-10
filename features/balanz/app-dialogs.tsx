@@ -1,6 +1,7 @@
 "use client";
 
 import type { Dispatch } from "react";
+import { Camera, Dumbbell, Footprints, Scale, ShieldCheck, Target, UserRound, Utensils } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { AccountPanel } from "@/features/auth/account-panel";
 import { ExerciseForm } from "@/features/activity/components/exercise-form";
@@ -17,6 +18,8 @@ import { downloadBackup } from "@/lib/storage";
 import { MODAL_TITLES } from "./constants";
 import type { FormatKcal, ModalKind, OpenModal } from "./types";
 
+const dialogIcons = { food: Utensils, camera: Camera, exercise: Dumbbell, health: Footprints, weight: Scale, profile: Target, help: ShieldCheck, account: UserRound };
+
 export function AppDialogs({ modal, store, summary, date, meal, setMeal, formatKcal, dispatch, close, open, notify }: {
   modal: ModalKind;
   store: Store;
@@ -31,8 +34,9 @@ export function AppDialogs({ modal, store, summary, date, meal, setMeal, formatK
   notify: (message: string) => void;
 }) {
   function saved(message: string) { close(); notify(message); }
+  const Icon = dialogIcons[modal];
   return (
-    <Dialog key={modal} title={MODAL_TITLES[modal]} close={close}>
+    <Dialog key={modal} title={MODAL_TITLES[modal]} close={close} icon={<Icon size={21} strokeWidth={1.7}/>}>
       {modal === "account" && <AccountPanel/>}
       {modal === "food" && <FoodForm initialMeal={meal} formatKcal={formatKcal} onSave={(food, selectedMeal, servings) => {
         dispatch({ type: "food/add", entries: [{ id: crypto.randomUUID(), date, meal: selectedMeal, ...food, servings }] });

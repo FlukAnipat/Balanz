@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, Check, ChevronRight, ImagePlus, LoaderCircle, Search, ShieldCheck, Sparkles } from "lucide-react";
-import { parseFoodAnalysis, type FoodAnalysis } from "@/lib/vision";
+import type { FoodAnalysis } from "@/lib/vision";
 import { PhotoReview } from "./photo-review";
 import type { ConfirmedPhotoFood } from "../lib/photo-review";
 import { authenticatedFetch } from "@/lib/supabase/browser";
 import { useAuth } from "@/features/auth/auth-provider";
 import { Details } from "@/components/ui/details";
 import { cameraErrorTitle } from "../lib/camera-copy";
+import { requestPhotoAnalysis } from "../lib/analysis-request";
 
 type Provider = "gemini" | "openrouter";
 const names = { gemini: "Google Gemini", openrouter: "OpenRouter และผู้ให้บริการโมเดลที่เลือก" };
@@ -23,6 +24,8 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
   const [providers, setProviders] = useState<Provider[] | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
   const [reviewEnabled, setReviewEnabled] = useState(false);
+  const [configError, setConfigError] = useState(false);
+  const [configAttempt, setConfigAttempt] = useState(0);
   const [photo, setPhoto] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -35,24 +38,30 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
   const libraryInput = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
   const version = useRef(0);
+  const submitting = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
+    setConfigError(false);
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let disposed = false;
     fetch("/api/analyze", { signal: controller.signal, cache: "no-store" })
       .then(r => { if (!r.ok) throw new Error("Unavailable"); return r.json(); })
       .then(data => {
+        if (disposed) return;
         setProviders(Array.isArray(data.providers) ? data.providers.filter((p: unknown) => p === "gemini" || p === "openrouter") : []);
         setAuthRequired(data.authRequired === true);
         setReviewEnabled(data.reviewEnabled === true);
       })
-      .catch(() => { if (!controller.signal.aborted) setProviders([]); });
-    return () => { controller.abort(); request.current?.abort(); version.current++; };
-  }, []);
+      .catch(() => { if (!disposed) { setConfigError(true); setProviders(null); } })
+      .finally(() => clearTimeout(timer));
+    return () => { disposed = true; clearTimeout(timer); controller.abort(); request.current?.abort(); version.current++; };
+  }, [configAttempt]);
 
   async function choosePhoto(file?: File) {
     if (!file) return;
     const current = ++version.current;
-    request.current?.abort(); setBusy(false); setError(""); setAnalysis(null); setResult(null);
+    request.current?.abort(); submitting.current = false; setBusy(false); setError(""); setAnalysis(null); setResult(null);
     setPhoto(""); setConsent(false); setFallbackConsent(false);
     if (!file.type.startsWith("image/")) { setError("กรุณาเลือกไฟล์รูปภาพ"); return; }
     if (file.size > 20 * 1024 * 1024) { setError("เลือกรูปขนาดไม่เกิน 20 MB"); return; }
@@ -70,26 +79,20 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
     finally { if (current === version.current) setPhotoBusy(false); }
   }
   async function analyze() {
-    if (!photo || !consent || busy || !providers?.length) return;
+    if (!photo || !consent || submitting.current || busy || !providers?.length) return;
+    submitting.current = true;
     const current = version.current;
     const controller = new AbortController();
     request.current = controller;
     setBusy(true); setAnalysis(null); setError(""); setResult(null);
     try {
-      const response = await authenticatedFetch("/api/analyze", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: photo, consent: true, fallbackConsent }), signal: controller.signal,
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "วิเคราะห์ไม่สำเร็จ");
+      const data = await requestPhotoAnalysis({ image: photo, fallbackConsent, signal: controller.signal, fetcher: authenticatedFetch });
       if (current !== version.current) return;
-      const parsed = parseFoodAnalysis(data);
-      if (!["gemini", "openrouter"].includes(data.provider)) throw new Error("ไม่พบแหล่งที่มาของผลวิเคราะห์");
-      setAnalysis(parsed); setResult({ provider: data.provider, model: String(data.model || ""), fallbackUsed: data.fallbackUsed === true,
+      setAnalysis(data); setResult({ provider: data.provider, model: String(data.model || ""), fallbackUsed: data.fallbackUsed === true,
         reviewedBy: typeof data.reviewedBy === "string" ? data.reviewedBy.slice(0, 150) : undefined });
     } catch (e) {
       if (!controller.signal.aborted && current === version.current) setError(e instanceof Error ? e.message : "วิเคราะห์ไม่สำเร็จ");
-    } finally { if (current === version.current) setBusy(false); }
+    } finally { if (current === version.current && request.current === controller) { submitting.current = false; setBusy(false); request.current = null; } }
   }
   const primary = providers?.[0];
   return <div className="camera-flow">
@@ -102,7 +105,8 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
       {photo ? <><img src={photo} alt="รูปอาหารที่เลือก"/><span className="photo-change"><Camera size={15}/>ถ่ายใหม่</span></> : photoBusy ? <><LoaderCircle size={32} className="spin"/><span>กำลังเตรียมรูป…</span></> : <><span className="photo-camera-icon"><Camera size={34}/></span><strong>มื้อนี้ ทานอะไร?</strong><span>ถ่ายจากมุมเฉียงบน ให้เห็นอาหารทั้งจาน</span><span className="photo-cta">เปิดกล้องถ่ายอาหาร <ChevronRight size={15}/></span></>}
     </button>
     {!analysis && <button className="button secondary full library-button" onClick={() => libraryInput.current?.click()}><ImagePlus size={18}/>เลือกรูปจากคลังภาพ</button>}
-    {!analysis && !primary && <p className="field-help" role="status">{providers === null ? "กำลังเตรียมการวิเคราะห์…" : "ยังไม่ได้เปิดใช้ AI · บันทึกอาหารเองได้"}</p>}
+    {!analysis && !primary && !configError && <p className="field-help" role="status">{providers === null ? "กำลังเตรียมการวิเคราะห์…" : "ยังไม่ได้เปิดใช้ AI · บันทึกอาหารเองได้"}</p>}
+    {configError && <div className="notice" role="alert">เชื่อมต่อบริการวิเคราะห์ไม่ได้<button className="text-button" onClick={() => setConfigAttempt(value => value + 1)}>ลองเชื่อมต่อใหม่</button></div>}
     {authRequired && !session && <div className="info-box">เข้าสู่ระบบก่อนวิเคราะห์รูป หรือบันทึกอาหารเองได้เลย</div>}
     {primary && !analysis && <div className="consent-panel">
       <label className="checkbox-label"><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)}/><span>ยินยอมส่งรูปนี้ให้ <strong>{names[primary]}</strong> เพื่อวิเคราะห์อาหาร</span></label>

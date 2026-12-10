@@ -14,13 +14,21 @@ const { estimate, eggNutrition } = require("./helpers/photo-fixture.cjs");
     const page = await context.newPage();
     const errors = [];
     let photoAnalysis = null;
+    let failPhotoUpload = false;
+    let photoUploads = 0;
     page.on("pageerror", error => errors.push(error.message));
     await page.route("**/*", async route => {
       const url = new URL(route.request().url());
       if (url.origin !== "https://balanz.test") return route.abort();
       if (url.pathname === "/") return route.fulfill({ contentType: "text/html", body: html });
-      if (url.pathname === "/api/analyze") return route.fulfill({ json: route.request().method() === "POST"
-        ? photoAnalysis : { available: Boolean(photoAnalysis), providers: photoAnalysis ? ["gemini"] : [], authRequired: false, reviewEnabled: Boolean(photoAnalysis) } });
+      if (url.pathname === "/api/analyze") {
+        if (route.request().method() === "POST") {
+          photoUploads++;
+          if (failPhotoUpload) return route.abort("failed");
+          return route.fulfill({ json: photoAnalysis });
+        }
+        return route.fulfill({ json: { available: Boolean(photoAnalysis), providers: photoAnalysis ? ["gemini"] : [], authRequired: false, reviewEnabled: Boolean(photoAnalysis) } });
+      }
       if (["/icon.svg", "/favicon-32.png", "/apple-touch-icon.png"].includes(url.pathname)) {
         return route.fulfill({ path: path.join(root, "public", url.pathname) });
       }
@@ -199,6 +207,14 @@ const { estimate, eggNutrition } = require("./helpers/photo-fixture.cjs");
     await dialog.getByText("การใช้รูปภาพ", { exact: true }).click();
     await dialog.locator('input[type="file"]').nth(1).setInputFiles(path.join(root, "public/icon-192.png"));
     await dialog.getByRole("checkbox", { name: /ยินยอมส่งรูปนี้/ }).check();
+    failPhotoUpload = true;
+    await dialog.getByRole("button", { name: "วิเคราะห์รูปอาหาร", exact: true }).click();
+    await expect(dialog.getByRole("alert")).toContainText("เชื่อมต่อไม่สำเร็จ");
+    await expect(dialog.getByAltText("รูปอาหารที่เลือก")).toBeVisible();
+    await expect(dialog.getByRole("checkbox", { name: /ยินยอมส่งรูปนี้/ })).toBeChecked();
+    await expect(dialog.getByRole("button", { name: "วิเคราะห์รูปอาหาร", exact: true })).toBeEnabled();
+    if (photoUploads !== 1) throw new Error("Failed photo was automatically uploaded again");
+    failPhotoUpload = false;
     await dialog.getByRole("button", { name: "วิเคราะห์รูปอาหาร", exact: true }).click();
     await expect(dialog.locator(".photo-total")).toContainText("778");
     await expect(dialog).toContainText("อาจตรวจไม่ครบทั้งจาน");
