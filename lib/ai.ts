@@ -1,6 +1,8 @@
 import { foods } from "./health";
 import { parseFoodAnalysis, type FoodAnalysis } from "./vision";
 import { photoReferences } from "./photo-nutrition";
+import { foodAnalysisSchema } from "./food-analysis-schema";
+import { AIResponseError, decodeAIResponse } from "./ai-response";
 
 export type ProviderId = "gemini" | "openrouter";
 export type AIConfig = { geminiKey: string; geminiModel: string; geminiReviewModel: string; openrouterKey: string; openrouterModel: string };
@@ -49,14 +51,14 @@ For each item provide nutrition.components with estimated edible grams and kcalP
 Use visible scale cues (whole egg, utensils, standard bowl/plate) only if present. Never assume a known plate diameter from pixels alone.
 Estimate cooked edible weight, exclude bones/containers, account for depth and hidden rice, and explain which scale cues you used in basis. If no scale cue exists, widen low/high and lower portionConfidence rather than pretending exact grams.
 Self-check the ENTIRE scene against your item list, then recheck component weights, preparation, energy densities, egg halves, sauces and double-counting before responding.
-Return JSON {"scene":"Thai description of everything visible","coverage":"complete|partial|uncertain","warnings":["Thai caveats if needed"],"items":[{"name":"Thai food name including components","foodId":0,"servings":1,"portion":"Thai description of visible amount and what is included","confidence":"low|medium|high","portionConfidence":"low|medium|high","nutrition":{"low":500,"high":900,"basis":"Thai explanation of assumed amounts, preparation, hidden fats, uncertainty","components":[{"name":"ข้าวขาวสุก","grams":200,"kcalPer100g":130,"referenceId":"rice-cooked"},{"name":"เนื้อหมูตุ๋นรวมหนัง","grams":150,"kcalPer100g":300,"referenceId":"estimate"}]}}]}.
+Return the complete response using the supplied JSON schema. Keep scene, portion and basis concise and within the character limits. Put calories ONLY in nutrition.components (grams and kcalPer100g) with nutrition.low/high in kcal and nutrition.basis explaining assumptions.
 Use foodId ONLY when the ENTIRE item matches catalog preparation/composition, and copy its exact catalog name. Otherwise use 0 and its real name. NEVER substitute chicken rice or eggs for pork-leg rice.
 For ALL foods servings is 1 representing the entire visible amount of that item. Calculate nutrition for that amount, NOT a catalog serving. Count WHOLE eggs: two halves are ONE egg, not two servings (about 50 g edible for one large egg).
 Preserve unmatched foods, NEVER omit them.
 confidence is identification confidence, NOT calorie accuracy. portionConfidence is separate; from one photo it is usually low or medium.
 Central calories are calculated by the app as sum(grams * kcalPer100g / 100). low/high must enclose that rounded sum and reflect genuine portion/recipe uncertainty, not a fixed guaranteed error percentage.
 Do not invent sources, URLs, database record IDs or claim a live lookup. Only the fixed references above are supplied. Do not output macros if not supported. All results are estimates from a photo, not measurements.
-Return {"items":[]} if no food is visible. Maximum 10 items. No markdown.`;
+If no food is visible, return a brief scene, coverage "uncertain", warnings [] and items []. Maximum 10 items. No markdown.`;
 
 async function invoke(provider: ProviderId, config: AIConfig, image: string, signal?: AbortSignal, fetcher = fetch, prior?: FoodAnalysis): Promise<Omit<AnalysisResult, "fallbackUsed">> {
   const model = provider === "gemini" ? config.geminiModel : config.openrouterModel;
@@ -78,13 +80,13 @@ async function invoke(provider: ProviderId, config: AIConfig, image: string, sig
       cache: "no-store",
       body: JSON.stringify(provider === "gemini" ? {
         contents: [{ parts: [{ text: instruction }, { inline_data: { mime_type: "image/jpeg", data: image.split(",")[1] } }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: .1, maxOutputTokens: 3500 },
+        generationConfig: { responseMimeType: "application/json", responseJsonSchema: foodAnalysisSchema, temperature: .1, maxOutputTokens: 8192 },
       } : {
         model,
         messages: [{ role: "user", content: [{ type: "text", text: instruction }, { type: "image_url", image_url: { url: image } }] }],
-        response_format: { type: "json_object" },
+        response_format: { type: "json_schema", json_schema: { name: "food_analysis", strict: true, schema: foodAnalysisSchema } },
         temperature: .1,
-        max_tokens: 3500,
+        max_tokens: 8192,
         // No paid fallback array, tools, or web search. Refuse endpoints that don't satisfy these constraints.
         provider: { require_parameters: true, data_collection: "deny", max_price: { prompt: 0, completion: 0, image: 0, request: 0 } },
       }),
@@ -101,22 +103,23 @@ async function invoke(provider: ProviderId, config: AIConfig, image: string, sig
   }
   try {
     const payload = await response.json();
-    // Some gateways return an error object with HTTP 200.
-    if (payload.error) throw new Error("Provider error");
-    const output = provider === "gemini"
-      ? payload.candidates?.[0]?.content?.parts?.filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text || "").join("")
-      : payload.choices?.[0]?.message?.content;
-    if (typeof output !== "string" || !output) throw new Error("Missing content");
-    const data = JSON.parse(output);
-    if (Array.isArray(data.items) && data.items.length === 0) throw new AnalysisError("ไม่พบอาหารในรูป ลองถ่ายใหม่หรือค้นหาด้วยชื่อ", 422);
+    const data = decodeAIResponse(provider, payload);
+    if (data && typeof data === "object" && "items" in data && Array.isArray(data.items) && data.items.length === 0) throw new AnalysisError("ไม่พบอาหารในรูป ลองถ่ายใหม่หรือค้นหาด้วยชื่อ", 422);
+    let analysis: FoodAnalysis;
+    try { analysis = parseFoodAnalysis(data, true); }
+    catch (error) {
+      // Messages come only from our validator, never raw provider content or credentials.
+      throw new AnalysisError(`ตรวจผลวิเคราะห์ไม่ผ่าน: ${error instanceof Error ? error.message : "ข้อมูลอาหารไม่ครบ"} กรุณาลองวิเคราะห์อีกครั้ง`, 422);
+    }
     return {
-      ...parseFoodAnalysis(data),
+      ...analysis,
       provider,
       model: provider === "openrouter" && typeof payload.model === "string" ? payload.model.slice(0, 150) : model,
     };
   } catch (e) {
     if (e instanceof AnalysisError) throw e;
-    throw new AnalysisError("ผล AI ไม่อยู่ในรูปแบบที่ตรวจสอบได้ กรุณาลองใหม่หรือเลือกเมนูเอง", 422);
+    if (e instanceof AIResponseError) throw new AnalysisError(e.message, 422);
+    throw new AnalysisError("อ่านคำตอบจากบริการ AI ไม่สำเร็จ กรุณาลองวิเคราะห์อีกครั้ง", 422);
   }
 }
 

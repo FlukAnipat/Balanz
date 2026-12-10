@@ -9,7 +9,7 @@ export type PhotoReferenceId = keyof typeof photoReferences | "estimate";
 export type NutritionComponent = { name: string; grams: number; kcalPer100g: number; referenceId: PhotoReferenceId };
 export type PhotoNutrition = { kcal: number; low: number; high: number; basis: string; components: NutritionComponent[] };
 const number = (v: unknown, max: number) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
-export function parsePhotoNutrition(value: unknown): PhotoNutrition {
+export function parsePhotoNutrition(value: unknown, normalizeRange = false): PhotoNutrition {
   if (!value || typeof value !== "object") throw new Error("ไม่พบค่าประมาณแคลอรีจากภาพ");
   const v = value as Record<string, unknown>;
   if (typeof v.basis !== "string" || !v.basis.trim() || v.basis.length > 600 ||
@@ -27,8 +27,11 @@ export function parsePhotoNutrition(value: unknown): PhotoNutrition {
       kcalPer100g: referenceId === "estimate" ? c.kcalPer100g as number : photoReferences[referenceId].kcal };
   });
   const kcal = Math.round(components.reduce((sum, c) => sum + c.grams * c.kcalPer100g / 100, 0));
-  if (!number(kcal, 10000) || (v.low as number) > kcal || (v.high as number) < kcal) throw new Error("ช่วงแคลอรีไม่สอดคล้องกับส่วนประกอบอาหาร");
-  return { kcal, low: v.low as number, high: v.high as number, basis: v.basis.trim(), components };
+  const low = v.low as number, high = v.high as number;
+  if (!number(kcal, 10000) || low > high || (!normalizeRange && (low > kcal || high < kcal))) throw new Error("ช่วงแคลอรีไม่สอดคล้องกับส่วนประกอบอาหาร");
+  const widened = low > kcal || high < kcal;
+  return { kcal, low: Math.min(low, kcal), high: Math.max(high, kcal),
+    basis: widened ? `${v.basis.trim().slice(0, 500)} · ระบบขยายช่วงให้ครอบคลุมผลคำนวณจากส่วนประกอบ ไม่ใช่การวัดจริง` : v.basis.trim(), components };
 }
 export function isPhotoNutrition(value: unknown): value is PhotoNutrition {
   try {
