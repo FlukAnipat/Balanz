@@ -94,9 +94,9 @@ export function ActivityCalendar({ store, date, onSelect, onShowFood, formatKcal
           <p className="calendar-month-note">เดือนนี้มีบันทึกอาหาร {monthTotals.foodDays} วัน · น้ำหนัก {monthTotals.weightDays} วัน · กิจกรรม/ก้าว {monthTotals.movementDays} วัน</p>
         </div>
         <aside className="calendar-selected" aria-label="สรุปวันที่เลือก">
-          <span className="calendar-detail-kicker">SELECTED DAY</span>
+          <span className="calendar-detail-kicker">วันที่เลือก</span>
           <h3>{selectedLabel}</h3>
-          <p className="calendar-detail-note">{hasData ? "ข้อมูลที่คุณบันทึกไว้ในวันนั้น" : "ยังไม่มีบันทึกของวันที่เลือก เริ่มเพิ่มข้อมูลได้เสมอ"}</p>
+          <p className="calendar-detail-note">{hasData ? "บันทึกของวันนี้" : "ยังไม่มีบันทึก เพิ่มข้อมูลได้เลย"}</p>
           <div className="calendar-day-summary">
             <div><span className="calendar-summary-icon"><Utensils size={17}/></span><div><span>อาหารที่บันทึก</span><strong>{summary.entries.length ? `${formatKcal(summary.totals.kcal)} kcal` : "ยังไม่ได้บันทึก"}</strong><small>{summary.entries.length ? `${summary.entries.length} รายการ · ${new Set(summary.entries.map(entry => entry.meal)).size} มื้อ` : "ไม่ถือว่าเป็นการกิน 0 แคล"}</small></div></div>
             <div><span className="calendar-summary-icon"><Scale size={17}/></span><div><span>น้ำหนักในวันนี้</span><strong>{weight ? `${weight.value} กก.` : "ยังไม่ได้บันทึก"}</strong></div></div>
@@ -105,7 +105,7 @@ export function ActivityCalendar({ store, date, onSelect, onShowFood, formatKcal
           </div>
           <button className="button primary full" onClick={onShowFood}>ดู / บันทึกอาหารวันที่เลือก <ArrowRight size={16}/></button>
           <button className="text-button calendar-add-weight" onClick={() => open("weight")}><Plus size={15}/>บันทึกน้ำหนักวันที่เลือก</button>
-          <p className="calendar-disclaimer">วันว่างหมายถึงไม่มีบันทึก ไม่ใช่สุขภาพไม่ดี และข้อมูลอาหารอาจยังไม่ครบทุกมื้อ</p>
+          <p className="calendar-disclaimer">แสดงเฉพาะข้อมูลที่บันทึกไว้</p>
         </aside>
       </div>
     </section>

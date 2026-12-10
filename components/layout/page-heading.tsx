@@ -5,7 +5,7 @@ import { formatDate } from "@/lib/format";
 
 export function PageHeading({ tab, name, date, changeDate }: { tab: Tab; name: string; date: string; changeDate: (offset: number) => void }) {
   const title = tab === "today" ? (name === "คุณ" ? "วันนี้ของคุณ" : `สวัสดี, ${name}`) : tab === "food" ? "บันทึกอาหาร" : "ความคืบหน้าของคุณ";
-  const description = tab === "today" ? "กินให้พอดี ขยับอีกนิด ค่อย ๆ ไปถึงเป้าหมาย" : tab === "food" ? "จัดการทุกมื้อ ค้นหารายการ และปรับปริมาณที่กินได้ที่นี่" : "มองแนวโน้มระยะยาว ไม่ตัดสินตัวเองจากวันเดียว";
+  const description = tab === "today" ? "กินพอดี ขยับอีกนิด" : tab === "food" ? "เพิ่มอาหารและดูบันทึกแต่ละมื้อ" : "ดูบันทึกและแนวโน้มของคุณ";
   return (
     <section className="page-heading">
       <div><p className="eyebrow">{tab === "food" ? "YOUR FOOD JOURNAL" : tab === "progress" ? "YOUR PROGRESS" : "YOUR DAILY BALANCE"}</p><h1>{title}</h1><p>{description}</p></div>

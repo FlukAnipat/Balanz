@@ -7,6 +7,8 @@ import { PhotoReview } from "./photo-review";
 import type { ConfirmedPhotoFood } from "../lib/photo-review";
 import { authenticatedFetch } from "@/lib/supabase/browser";
 import { useAuth } from "@/features/auth/auth-provider";
+import { Details } from "@/components/ui/details";
+import { cameraErrorTitle } from "../lib/camera-copy";
 
 type Provider = "gemini" | "openrouter";
 const names = { gemini: "Google Gemini", openrouter: "OpenRouter และผู้ให้บริการโมเดลที่เลือก" };
@@ -96,27 +98,30 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
     </div>
     <input ref={captureInput} type="file" accept="image/*" capture="environment" hidden onChange={e => { void choosePhoto(e.target.files?.[0]); e.target.value = ""; }}/>
     <input ref={libraryInput} type="file" accept="image/*" hidden onChange={e => { void choosePhoto(e.target.files?.[0]); e.target.value = ""; }}/>
-    <button className={`photo-picker ${photo ? "has-photo" : ""}`} disabled={photoBusy} onClick={() => captureInput.current?.click()}>
+    <button className={`photo-picker ${photo ? "has-photo" : ""} ${analysis ? "has-result" : ""}`} disabled={photoBusy} onClick={() => captureInput.current?.click()}>
       {photo ? <><img src={photo} alt="รูปอาหารที่เลือก"/><span className="photo-change"><Camera size={15}/>ถ่ายใหม่</span></> : photoBusy ? <><LoaderCircle size={32} className="spin"/><span>กำลังเตรียมรูป…</span></> : <><span className="photo-camera-icon"><Camera size={34}/></span><strong>มื้อนี้ ทานอะไร?</strong><span>ถ่ายจากมุมเฉียงบน ให้เห็นอาหารทั้งจาน</span><span className="photo-cta">เปิดกล้องถ่ายอาหาร <ChevronRight size={15}/></span></>}
     </button>
-    <button className="button secondary full library-button" onClick={() => libraryInput.current?.click()}><ImagePlus size={18}/>เลือกรูปจากคลังภาพ</button>
-    <div className="ai-provider-status"><Sparkles size={17}/><div><strong>{providers === null ? "กำลังตรวจการตั้งค่า AI…" : primary ? `${primary === "gemini" ? "Gemini" : "OpenRouter ฟรี"} เป็นตัวหลัก` : "ยังไม่ได้เปิดใช้ AI"}</strong><p>{primary ? "ตั้งค่าไว้แล้ว · จะตรวจการใช้งานจริงเมื่อกดวิเคราะห์" : "ยังค้นหาเมนูและบันทึกอาหารด้วยตัวเองได้ฟรี"}</p></div>{primary && <span className="provider-tag">AI VISION</span>}</div>
-    {authRequired && !session && <div className="info-box">เว็บไซต์นี้เปิดใช้ระบบบัญชี กรุณาเข้าสู่ระบบจากเมนู “บัญชี” ก่อนวิเคราะห์ด้วย AI โหมดทดลองยังบันทึกอาหารด้วยมือได้</div>}
-    {primary && <div className="consent-panel">
-      {reviewEnabled && <p className="field-help">เปิดตรวจทานด้วย Gemini 2 รุ่น · ส่งรูปให้ Google สูงสุด 2 ครั้ง ใช้เวลาและโควตาเพิ่ม ไม่รับประกันว่าแม่นยำขึ้นทุกครั้ง</p>}
+    {!analysis && <button className="button secondary full library-button" onClick={() => libraryInput.current?.click()}><ImagePlus size={18}/>เลือกรูปจากคลังภาพ</button>}
+    {!analysis && !primary && <p className="field-help" role="status">{providers === null ? "กำลังเตรียมการวิเคราะห์…" : "ยังไม่ได้เปิดใช้ AI · บันทึกอาหารเองได้"}</p>}
+    {authRequired && !session && <div className="info-box">เข้าสู่ระบบก่อนวิเคราะห์รูป หรือบันทึกอาหารเองได้เลย</div>}
+    {primary && !analysis && <div className="consent-panel">
       <label className="checkbox-label"><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)}/><span>ยินยอมส่งรูปนี้ให้ <strong>{names[primary]}</strong> เพื่อวิเคราะห์อาหาร</span></label>
-      {providers!.length > 1 && <label className="checkbox-label fallback-consent"><input type="checkbox" checked={fallbackConsent} disabled={busy} onChange={e => setFallbackConsent(e.target.checked)}/><span>อนุญาตให้ส่งรูปไป <strong>OpenRouter โมเดลฟรี</strong> หาก Gemini โควตาเต็มหรือไม่พร้อม <small>ไม่เลือก = ใช้ Gemini เท่านั้น</small></span></label>}
-      <p className="field-help">Free tier อาจใช้รูปเพื่อปรับปรุงบริการ โปรดตรวจนโยบายผู้ให้บริการ หลีกเลี่ยงใบหน้า ฉลากที่มีชื่อ และข้อมูลส่วนตัว ระบบไม่ส่งโปรไฟล์สุขภาพไปพร้อมรูป</p>
+      {providers!.length > 1 && <label className="checkbox-label fallback-consent"><input type="checkbox" checked={fallbackConsent} disabled={busy} onChange={e => setFallbackConsent(e.target.checked)}/><span>อนุญาตให้ใช้ <strong>OpenRouter</strong> สำรอง หาก Gemini ไม่พร้อม</span></label>}
+      <Details title="การใช้รูปภาพ">
+        <p>หลีกเลี่ยงรูปที่มีใบหน้าหรือข้อมูลส่วนตัว ผู้ให้บริการอาจใช้รูปเพื่อปรับปรุงบริการตามนโยบายของตน Balanz ไม่เก็บรูปและไม่ส่งประวัติสุขภาพไปด้วย</p>
+        {reviewEnabled && <p>รูปอาจถูกวิเคราะห์ด้วย Gemini 2 รุ่นเพื่อช่วยตรวจทาน ใช้เวลาเพิ่มและยังอาจคลาดเคลื่อนได้</p>}
+        <p>ใช้ OpenRouter เฉพาะเมื่อคุณอนุญาตแยกต่างหาก</p>
+      </Details>
       <button className="button primary full" disabled={!photo || !consent || busy || photoBusy || (authRequired && !session)} onClick={analyze}>{busy ? <LoaderCircle size={19} className="spin"/> : <Sparkles size={19}/>} {busy ? "กำลังวิเคราะห์อาหาร…" : "วิเคราะห์รูปอาหาร"}</button>
     </div>}
-    {busy && <p role="status" className="field-help">อาจใช้เวลาประมาณ 20–40 วินาที กำลังรอผลจากผู้ให้บริการ</p>}
-    {error && <div className="notice" role="alert">{error}<p>ยังไม่บันทึกอาหาร คุณสามารถลองใหม่หรือค้นหาเมนูเองได้</p></div>}
+    {busy && <p role="status" className="field-help">รอสักครู่ กำลังตรวจอาหารในรูป…</p>}
+    {error && <div className="notice" role="alert">{cameraErrorTitle(error)}{cameraErrorTitle(error) !== error && <Details title="รายละเอียดข้อผิดพลาด"><p>{error}</p></Details>}</div>}
     {analysis && <div className="suggestions">
-      <div className="result-heading"><span className="result-icon"><Check size={19}/></span><div><h3>ตรวจอาหารที่พบ</h3><p>ยังไม่บันทึก จนกว่าคุณจะยืนยัน</p></div></div>
-      {result && <div className="result-source">วิเคราะห์โดย {result.provider === "gemini" ? "Gemini" : "OpenRouter"}{result.fallbackUsed ? " · ใช้บริการสำรอง" : ""}<small>โมเดล: {result.model}</small>{result.reviewedBy && <small>ตรวจทานภาพซ้ำ: {result.reviewedBy}</small>}</div>}
+      <div className="result-heading"><span className="result-icon"><Check size={19}/></span><div><h3>ตรวจอาหารที่พบ</h3><p>ตรวจรายการ แล้วกดยืนยันบันทึก</p></div></div>
+      {result && <Details title="ข้อมูลบริการ"><p>{result.provider === "gemini" ? "Gemini" : "OpenRouter"} · {result.model}{result.fallbackUsed ? " · บริการสำรอง" : ""}</p>{result.reviewedBy && <p>ตรวจทานซ้ำด้วย {result.reviewedBy}</p>}</Details>}
       <PhotoReview analysis={analysis} initialMeal={initialMeal} formatKcal={formatKcal} onConfirm={onConfirm}/>
     </div>}
     <button className="button secondary full" onClick={onManual}><Search size={18}/>ค้นหาเมนูด้วยตัวเอง</button>
-    <p className="camera-privacy"><ShieldCheck size={15}/>Balanz ไม่บันทึกรูปไว้ · ไม่สลับไปโมเดลเสียเงิน</p>
+    <p className="camera-privacy"><ShieldCheck size={15}/>Balanz ไม่เก็บรูปของคุณ</p>
   </div>;
 }

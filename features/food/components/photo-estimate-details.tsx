@@ -1,11 +1,12 @@
 import { photoReferences, type PhotoNutrition } from "@/lib/photo-nutrition";
 
-export function PhotoEstimateDetails({ estimate, servings = 1, formatKcal }: {
-  estimate: PhotoNutrition; servings?: number; formatKcal: (value: number) => string;
+export function PhotoEstimateDetails({ estimate, servings = 1, formatKcal, note }: {
+  estimate: PhotoNutrition; servings?: number; formatKcal: (value: number) => string; note?: string;
 }) {
   return <details className="food-extra-details photo-estimate-details">
     <summary>วิธีประเมินและแหล่งอ้างอิง</summary>
     <div className="food-extra-content">
+      {note && <p className="field-help">{note}</p>}
       <p className="field-help">{estimate.basis}</p>
       {estimate.components.map((component, i) => <div className="estimate-component" key={i}>
         <strong>{component.name}</strong>

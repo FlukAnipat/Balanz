@@ -24,7 +24,7 @@ export function ProgressView({ store, summary, date, formatKcal, open, onSelectD
         <WeightChart weights={summary.weights} onAdd={() => open("weight")}/>
       </article>
       <article className="card weekly-card">
-        <h2>7 วันย้อนหลัง</h2><p className="muted">วันไม่มีบันทึกไม่ถือว่ากิน 0 แคล และวันที่บันทึกอาจไม่ครบทุกมื้อ</p>
+        <h2>7 วันย้อนหลัง</h2><p className="muted">แสดงเฉพาะที่บันทึก อาจยังไม่ครบทุกมื้อ</p>
         <div className="week-bars">
           {week.map(day => <div key={day.date}><span>{day.logged ? formatKcal(day.kcal) : "—"}</span><div className="week-bar-track"><i style={{ height: `${day.logged ? Math.min(100, Math.max(4, day.kcal / summary.target.kcal * 100)) : 0}%` }}/></div><small>{new Date(day.date + "T12:00:00").toLocaleDateString("th-TH", { weekday: "short" })}</small></div>)}
         </div>

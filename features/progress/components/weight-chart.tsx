@@ -9,12 +9,12 @@ export function WeightChart({ weights, onAdd }: { weights: Weight[]; onAdd: () =
   }
   return (
     <div className="weight-chart">
-      <svg viewBox="0 0 700 210" role="img" aria-label="แนวโน้มน้ำหนัก EWMA">
+      <svg viewBox="0 0 700 210" role="img" aria-label="แนวโน้มน้ำหนัก">
         {[40, 100, 160].map(y => <line key={y} x1="30" x2="670" y1={y} y2={y} className="chart-grid"/>)}
         <polyline points={series.map(point => `${point.x},${point.y}`).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinejoin="round"/>
         {series.map(point => <g key={point.date}><circle cx={point.x} cy={point.y} r="4" fill="var(--accent)"><title>{point.date}: {point.value} กก.</title></circle><text x={point.x} y="200" textAnchor="middle">{point.date.slice(5)}</text></g>)}
       </svg>
-      <p>น้ำหนักเฉลี่ยถ่วงน้ำหนัก (EWMA) · 14 บันทึกล่าสุด ไม่ใช่จำนวนวันคงที่</p>
+      <p>แนวโน้มจาก 14 บันทึกล่าสุด</p>
     </div>
   );
 }

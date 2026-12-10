@@ -1,4 +1,4 @@
-import { Camera, ChevronRight, Flame, Plus, Settings, ShieldCheck } from "lucide-react";
+import { Camera, ChevronRight, Flame, Plus, Settings } from "lucide-react";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { GOAL_NAMES } from "@/features/balanz/constants";
 import type { FormatKcal, OpenModal } from "@/features/balanz/types";
@@ -35,7 +35,7 @@ export function EnergySummary({ summary, profile, configured, formatKcal, open }
               <div className="energy-stat"><p><i className="intake-dot"/>กินไปแล้ว</p><strong>{formatKcal(totals.kcal)}<small> kcal</small></strong></div>
               <div className="energy-stat target-stat"><p><i/>{configured ? "เป้าหมายต่อวัน" : "เป้าหมายตัวอย่าง"}</p><strong>{formatKcal(target.kcal)}<small> kcal</small></strong></div>
             </div>
-            <div className="energy-meta"><span className="entry-count">{entries.length ? `บันทึกแล้ว ${entries.length} รายการ` : "เริ่มจากบันทึกมื้อแรกของวันนี้"}</span><p><ShieldCheck size={14}/>ไม่บวกแคลกิจกรรมกลับเข้าเป้า ป้องกันการนับซ้ำ</p></div>
+            <div className="energy-meta"><span className="entry-count">{entries.length ? `บันทึกแล้ว ${entries.length} รายการ` : "เริ่มจากบันทึกมื้อแรกของวันนี้"}</span></div>
           </div>
         </div>
       </section>

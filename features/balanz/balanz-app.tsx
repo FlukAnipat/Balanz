@@ -5,6 +5,7 @@ import { DesktopNavigation, MobileNavigation, Topbar } from "@/components/layout
 import { MoreDrawer } from "@/components/layout/more-drawer";
 import { AppFooter, PageHeading, SetupBanner } from "@/components/layout/page-heading";
 import { Toast } from "@/components/ui/toast";
+import { Details } from "@/components/ui/details";
 import { EnergySummary } from "@/features/dashboard/components/energy-summary";
 import { TodayView } from "@/features/dashboard/today-view";
 import { FoodView } from "@/features/food/food-view";
@@ -51,7 +52,7 @@ export function BalanzApp() {
         <Topbar tab={tab} name={store.profile.name} dark={resolvedDark} toggleTheme={toggleTheme} open={open} showDrawer={() => setDrawer(true)}/>
         <main>
           <PageHeading tab={tab} name={store.profile.name} date={date} changeDate={offset => setDate(offsetDate(date, offset))}/>
-          {storageError && <div className="notice" role="alert">อ่านหรือบันทึกข้อมูลในเบราว์เซอร์ไม่ได้ ระบบจะไม่เขียนทับข้อมูลที่อ่านไม่สำเร็จ ตรวจสิทธิ์พื้นที่เก็บข้อมูลและอย่าล้างข้อมูลก่อนสำรอง หากบันทึกใหม่ขณะนี้อาจหายเมื่อปิดหน้า</div>}
+          {storageError && <div className="notice" role="alert">อ่านหรือบันทึกข้อมูลไม่ได้ ระบบจะไม่เขียนทับประวัติเดิม<Details title="วิธีแก้ไข"><p>อย่าล้างข้อมูลก่อนสำรอง ตรวจสิทธิ์พื้นที่เก็บข้อมูลของเบราว์เซอร์ รายการใหม่อาจไม่ถูกเก็บเมื่อปิดหน้านี้</p></Details></div>}
           {tab === "today" && ready && !store.configured && <SetupBanner onSetup={() => open("profile")}/>}
           {tab === "today" && <EnergySummary summary={summary} profile={store.profile} configured={store.configured} formatKcal={formatKcal} open={open}/>}
           {tab === "today" && <TodayView

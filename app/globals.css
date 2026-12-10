@@ -5,6 +5,7 @@
 @import "./styles/dashboard.css";
 @import "../features/dashboard/styles/overview.css";
 @import "./styles/forms.css";
+@import "./styles/details.css";
 @import "../features/food/styles/camera.css";
 @import "../features/food/styles/journal.css";
 @import "../features/progress/styles/calendar.css";

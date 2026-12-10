@@ -4,6 +4,7 @@ import { photoReferences } from "./photo-nutrition";
 import { foodAnalysisSchema } from "./food-analysis-schema";
 import { AIResponseError, decodeAIResponse } from "./ai-response";
 import { providerRejection } from "./ai-provider-error";
+import { reviewUnavailableWarning } from "./ai-messages";
 
 export type ProviderId = "gemini" | "openrouter";
 export type AIConfig = { geminiKey: string; geminiModel: string; geminiReviewModel: string; openrouterKey: string; openrouterModel: string };
@@ -146,6 +147,6 @@ export async function analyzeFood(options: {
   } catch {
     if (options.signal?.aborted) throw new AnalysisError("ยกเลิกการวิเคราะห์แล้ว", 499);
     // Never claim review succeeded or start a third call / paid or cross-provider review.
-    return { ...primary, warnings: [...primary.warnings.slice(0, 9), "ตรวจทานด้วยโมเดลที่สองไม่สำเร็จ ผลนี้มาจากโมเดลหลักเท่านั้น"], fallbackUsed: false };
+    return { ...primary, warnings: [...primary.warnings.slice(0, 9), reviewUnavailableWarning], fallbackUsed: false };
   }
 }

@@ -1,4 +1,4 @@
-import { Droplets, Dumbbell, Footprints, Plus, ShieldCheck, Smartphone, X } from "lucide-react";
+import { Droplets, Dumbbell, Footprints, Plus, Smartphone, X } from "lucide-react";
 import type { FormatKcal } from "@/features/balanz/types";
 import type { DaySummary } from "@/lib/diary";
 import { formatNumber } from "@/lib/format";
@@ -28,7 +28,7 @@ export function MacroCard({ summary }: { summary: DaySummary }) {
           </div>
         ))}
       </div>
-      {summary.incompleteNutrition && <p className="field-help">สารอาหารยังไม่ครบทุกเมนู · วงแหวนรวมเฉพาะค่าที่ทราบ ไม่ได้หมายความว่ารายการที่เว้นว่างมี 0 กรัม</p>}
+      {summary.incompleteNutrition && <p className="field-help">รวมเฉพาะสารอาหารที่ทราบ · บางเมนูยังไม่มีข้อมูล</p>}
     </article>
   );
 }
@@ -36,11 +36,10 @@ export function MacroCard({ summary }: { summary: DaySummary }) {
 export function StepsCard({ day, onManage }: { day: DaySummary["stepDay"]; onManage: () => void }) {
   return (
     <article className="card steps-card">
-      <div className="card-heading"><h2><Footprints size={20}/>การเดินวันนี้</h2><span className={`connection-badge ${day ? "has-data" : ""}`}>{day ? (day.source === "import" ? "นำเข้าจากไฟล์" : "กรอกเอง") : "ยังไม่เชื่อมต่อ"}</span></div>
+      <div className="card-heading"><h2><Footprints size={20}/>การเดินวันนี้</h2><span className={`connection-badge ${day ? "has-data" : ""}`}>{day ? (day.source === "import" ? "นำเข้าจากไฟล์" : "กรอกเอง") : "ยังไม่มีบันทึก"}</span></div>
       <div className="step-number">{day ? formatNumber(day.steps) : "—"} <small>ก้าว</small></div>
-      <p>{day ? `อัปเดต ${new Date(day.updatedAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} · ไม่ใช่การซิงก์อัตโนมัติ` : "นำเข้าข้อมูลจาก iOS Shortcuts หรือกรอกยอดรวม"}</p>
+      <p>{day ? `บันทึกล่าสุด ${new Date(day.updatedAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}` : "เพิ่มยอดก้าวของวันนี้ได้เลย"}</p>
       <button className="button secondary full" onClick={onManage}><Smartphone size={18}/>{day ? "จัดการข้อมูลการเดิน" : "เพิ่มข้อมูลการเดิน"}</button>
-      <div className="info-inline"><ShieldCheck size={16}/><span>ใช้ประกอบภาพรวม ไม่เพิ่มเป้าอาหารซ้ำกับ TDEE</span></div>
     </article>
   );
 }

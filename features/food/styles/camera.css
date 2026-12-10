@@ -8,6 +8,8 @@
 .photo-picker > span { font-size: 11px; }
 .photo-picker img { max-height: 285px; width: 100%; object-fit: contain; border-radius: 9px; }
 .photo-picker.has-photo { padding: 8px; background: var(--surface-2); }
+.photo-picker.has-result { min-height: 0; margin-top: 0; }
+.photo-picker.has-result img { max-height: 140px; }
 .photo-camera-icon { height: 68px; width: 68px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--accent); border-radius: 21px; }
 .photo-cta { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; color: var(--accent); margin-top: 4px; }
 .photo-change { display: flex; gap: 6px; align-items: center; position: absolute; right: 17px; bottom: 17px; padding: 6px 10px; border-radius: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 2px 10px #0001; }

@@ -41,7 +41,7 @@ export function FoodView({ summary, allEntries, date, configured, formatKcal, on
           {isFiltered && <p className="journal-filter-note"><SlidersHorizontal size={13}/>แสดง {filtered.length} จาก {summary.entries.length} รายการ · ยอดด้านบนยังเป็นยอดรวมทั้งวัน</p>}
           {isFiltered && !filtered.length ? <div className="empty-state"><Search size={29}/><h3>ไม่พบรายการที่ตรงกัน</h3><p>ลองเปลี่ยนชื่ออาหารหรือเลือกมื้ออื่น</p><button className="button secondary" onClick={() => { setQuery(""); setMeal("all"); }}>แสดงทุกมื้อ</button></div> :
             <MealList entries={filtered} formatKcal={formatKcal} onAdd={onAdd} onRemove={onRemove} onUpdate={onUpdate} onUpdateCustom={onUpdateCustom} detailed visibleMeals={visibleMeals}/>}
-          <div className="journal-book-footer"><ShieldCheck size={15}/><p>ตัวเลขเป็นค่าประมาณ · เปลี่ยนจำนวนเสิร์ฟได้ด้วยปุ่มดินสอ<br/>ข้อมูลอาหารเริ่มต้นยังไม่ผ่านการตรวจสอบ</p></div>
+          <div className="journal-book-footer"><ShieldCheck size={15}/><p>ตัวเลขเป็นค่าประมาณ · แก้ไขได้ด้วยปุ่มดินสอ</p></div>
         </article>
         <aside className="journal-side">
           <article className="card recent-foods">
@@ -52,7 +52,7 @@ export function FoodView({ summary, allEntries, date, configured, formatKcal, on
               <div className="recent-list">{recent.map(food => <button key={food.id} aria-label={`เพิ่ม ${food.name} 1 เสิร์ฟ ลง${quickMeal}`} onClick={() => onQuickAdd(food.selection, quickMeal)}><FoodIcon name={food.icon}/><span><strong>{food.name}</strong><small>1 เสิร์ฟ · {formatKcal(food.kcal)} kcal</small></span><Plus size={17}/></button>)}</div>
             </> : <div className="recent-empty"><span><Utensils size={24}/></span><p>เมนูที่บันทึกจะมาอยู่ตรงนี้<br/>ช่วยให้มื้อถัดไปง่ายขึ้น</p><button className="text-button" onClick={() => onAdd(quickMeal)}><Plus size={15}/>บันทึกเมนูแรก</button></div>}
           </article>
-          <article className="journal-tip"><span><Camera size={20}/></span><h3>ไม่อยากพิมพ์ชื่อเมนู?</h3><p>ถ่ายรูปอาหาร แล้วตรวจเมนูและปริมาณก่อนบันทึก การวิเคราะห์อัตโนมัติต้องเปิดใช้ AI ก่อน</p><button className="text-button" onClick={onCamera}>เปิดกล้องถ่ายอาหาร <Plus size={15}/></button></article>
+          <article className="journal-tip"><span><Camera size={20}/></span><h3>ไม่อยากพิมพ์ชื่อเมนู?</h3><p>ถ่ายรูปให้ AI ช่วยประเมิน แล้วตรวจก่อนบันทึก</p><button className="text-button" onClick={onCamera}>เปิดกล้องถ่ายอาหาร <Plus size={15}/></button></article>
         </aside>
       </div>
     </div>

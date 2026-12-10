@@ -49,7 +49,7 @@ export function FoodForm({ initialMeal, formatKcal, onSave }: {
         {results.map(food => <button className="food-result" key={food.id} onClick={() => onSave({ foodId: food.id }, meal, servings)}><FoodIcon name={food.icon}/><span><strong>{food.name}</strong><small>{food.detail}</small></span><b>{formatKcal(food.kcal * servings)}<small> kcal</small></b><Plus size={18}/></button>)}
         {!results.length && <div className="empty-state"><Search/><p>ยังไม่มีเมนูนี้ กรอกชื่อและแคลอรีเองได้</p><button className="button secondary" onClick={() => { setFields({ ...emptyFoodFields, name: search.slice(0, 120) }); setMode("manual"); }}>กรอกอาหารนี้เอง</button></div>}
       </div>
-      <p className="field-help">ข้อมูลเริ่มต้น 12 เมนู เป็นค่าประมาณ ยังไม่ผ่านการตรวจสอบ</p>
+      <p className="field-help">เมนูตัวอย่าง · แคลอรีเป็นค่าประมาณ</p>
       </>}
     </>
   );

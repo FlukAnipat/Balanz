@@ -1,0 +1,7 @@
+.ui-details { min-width: 0; margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.ui-details > summary { cursor: pointer; padding: 8px 0; width: fit-content; max-width: 100%; }
+.ui-details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.ui-details[open] > summary { color: var(--accent-ink); }
+.ui-details-content { padding: 8px 0 12px; overflow-wrap: anywhere; }
+.ui-details-content > p + p { margin-top: 8px; }
+.ui-details-content .field-help { margin-top: 6px; }

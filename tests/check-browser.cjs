@@ -20,7 +20,7 @@ const { estimate, eggNutrition } = require("./helpers/photo-fixture.cjs");
       if (url.origin !== "https://balanz.test") return route.abort();
       if (url.pathname === "/") return route.fulfill({ contentType: "text/html", body: html });
       if (url.pathname === "/api/analyze") return route.fulfill({ json: route.request().method() === "POST"
-        ? photoAnalysis : { available: Boolean(photoAnalysis), providers: photoAnalysis ? ["gemini"] : [], authRequired: false } });
+        ? photoAnalysis : { available: Boolean(photoAnalysis), providers: photoAnalysis ? ["gemini"] : [], authRequired: false, reviewEnabled: Boolean(photoAnalysis) } });
       if (["/icon.svg", "/favicon-32.png", "/apple-touch-icon.png"].includes(url.pathname)) {
         return route.fulfill({ path: path.join(root, "public", url.pathname) });
       }
@@ -183,7 +183,7 @@ const { estimate, eggNutrition } = require("./helpers/photo-fixture.cjs");
     // Mock vision output only: validate review/save flow, not real model recognition.
     photoAnalysis = {
       scene: "ข้าวขาหมู ผัก น้ำจิ้ม และไข่ต้มหนึ่งฟองผ่าสองซีก", coverage: "partial",
-      warnings: ["ข้าวอยู่ใต้เนื้อหมู กะปริมาณไม่ได้"], provider: "gemini", model: "mock", fallbackUsed: false,
+      warnings: ["ข้าวอยู่ใต้เนื้อหมู กะปริมาณไม่ได้", "ตรวจทานด้วยโมเดลที่สองไม่สำเร็จ ผลนี้มาจากโมเดลหลักเท่านั้น"], provider: "gemini", model: "mock", fallbackUsed: false,
       items: [
         { name: "ข้าวขาหมูรวมผักและน้ำจิ้ม ไม่รวมไข่", foodId: 0, servings: 1, confidence: "medium", portion: "หนึ่งจาน รวมผักและน้ำจิ้ม", portionConfidence: "low", nutrition: estimate() },
         { name: "ไข่ต้ม", foodId: 5, servings: 1, confidence: "high", portion: "หนึ่งฟองผ่าสองซีก", portionConfidence: "low", nutrition: eggNutrition },
@@ -192,12 +192,21 @@ const { estimate, eggNutrition } = require("./helpers/photo-fixture.cjs");
     await page.getByRole("navigation", { name: "เมนูหลักบนมือถือ" }).getByRole("button", { name: "วันนี้", exact: true }).click();
     await page.locator(".scan-food").click();
     dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("Gemini เป็นตัวหลัก");
+    await expect(dialog.getByRole("checkbox", { name: /ยินยอมส่งรูปนี้/ })).toBeVisible();
+    await expect(dialog.getByText(/รูปอาจถูกวิเคราะห์ด้วย Gemini 2 รุ่น/)).toBeHidden();
+    await dialog.getByText("การใช้รูปภาพ", { exact: true }).click();
+    await expect(dialog.getByText(/รูปอาจถูกวิเคราะห์ด้วย Gemini 2 รุ่น/)).toBeVisible();
+    await dialog.getByText("การใช้รูปภาพ", { exact: true }).click();
     await dialog.locator('input[type="file"]').nth(1).setInputFiles(path.join(root, "public/icon-192.png"));
     await dialog.getByRole("checkbox", { name: /ยินยอมส่งรูปนี้/ }).check();
     await dialog.getByRole("button", { name: "วิเคราะห์รูปอาหาร", exact: true }).click();
     await expect(dialog.locator(".photo-total")).toContainText("778");
     await expect(dialog).toContainText("อาจตรวจไม่ครบทั้งจาน");
+    await expect(dialog.getByText(/ตรวจทานด้วยโมเดลที่สองไม่สำเร็จ/)).toBeHidden();
+    await dialog.getByText("รายละเอียดภาพ", { exact: true }).click();
+    await expect(dialog.getByText(/ตรวจทานด้วยโมเดลที่สองไม่สำเร็จ/)).toBeVisible();
+    await dialog.getByText("รายละเอียดภาพ", { exact: true }).click();
+    await expect(dialog.locator(".consent-panel")).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: "ยืนยันบันทึก 2 รายการ" })).toBeDisabled();
     await expect(dialog.locator(".photo-estimated-kcal").first()).toContainText("700");
     await dialog.getByRole("checkbox", { name: /ตรวจแล้วว่าอาหารครบ/ }).check();

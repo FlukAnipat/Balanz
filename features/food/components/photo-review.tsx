@@ -7,6 +7,8 @@ import type { FoodAnalysis } from "@/lib/vision";
 import { MEALS } from "@/features/balanz/constants";
 import { confirmPhotoDraft, photoDraft, type ConfirmedPhotoFood, type PhotoDraft } from "../lib/photo-review";
 import { PhotoEstimateDetails } from "./photo-estimate-details";
+import { Details } from "@/components/ui/details";
+import { reviewUnavailableWarning } from "@/lib/ai-messages";
 
 const confidenceLabels = { low: "ต่ำ", medium: "ปานกลาง", high: "สูง" };
 export function PhotoReview({ analysis, initialMeal, formatKcal, onConfirm }: {
@@ -26,22 +28,22 @@ export function PhotoReview({ analysis, initialMeal, formatKcal, onConfirm }: {
     event.preventDefault();
     if (reviewed && ready) onConfirm(confirmed.filter((item): item is ConfirmedPhotoFood => item !== null), meal);
   }}>
-    <div className="info-box"><strong>ภาพรวมที่ AI เห็น</strong><p>{analysis.scene}</p>
-      {analysis.coverage !== "complete" && <p className="photo-warning">อาจตรวจไม่ครบทั้งจาน · ตรวจและเพิ่มรายการที่ขาดก่อนบันทึก</p>}
-      {analysis.warnings.map((warning, i) => <p key={i}>{warning}</p>)}
-    </div>
-    <p className="field-help">AI อาจมองผิดหรือตกหล่นได้ ไม่รับประกันความแม่นยำเป็นเปอร์เซ็นต์ · ตรวจข้าว เนื้อ ไข่ เครื่องดื่ม และน้ำจิ้มให้ครบ โดยไม่บันทึกส่วนประกอบซ้ำกับจานหลัก</p>
+    <p className="field-help">ค่าประมาณจากภาพ · ตรวจเมนูและปริมาณก่อนบันทึก</p>
+    {analysis.coverage !== "complete" && <p className="photo-warning">อาจตรวจไม่ครบทั้งจาน · เพิ่มรายการที่ขาดได้ด้านล่าง</p>}
+    {analysis.warnings.filter(warning => warning !== reviewUnavailableWarning).map((warning, i) => <p className="field-help" key={i}>{warning}</p>)}
+    <Details title="รายละเอียดภาพ"><p>{analysis.scene}</p>{analysis.warnings.includes(reviewUnavailableWarning) && <p>{reviewUnavailableWarning}</p>}</Details>
     {drafts.map(draft => {
       const estimate = draft.nutrition && draft.kcal === String(draft.nutrition.kcal) && draft.name === draft.originalName ? draft.nutrition : null;
       return <div className="suggestion" key={draft.key}>
       <div className="suggestion-heading"><strong>{draft.name || "เพิ่มรายการ"}</strong>
         <button type="button" className="icon-button" aria-label={`ลบผล ${draft.name}`} onClick={() => { setDrafts(values => values.filter(value => value.key !== draft.key)); setReviewed(false); }}><X size={16}/></button>
       </div>
-      <p className="field-help">ชนิดอาหาร: {confidenceLabels[draft.confidence]} · ปริมาณ: {confidenceLabels[draft.portionConfidence]}<br/>{draft.portion}</p>
+      <p className="field-help">{draft.portion}</p>
       {estimate && <>
         <p className="photo-estimated-kcal">≈ {formatKcal(estimate.kcal * Number(draft.servings))} <small>kcal</small></p>
         <p className="field-help">ช่วงประมาณ {formatKcal(estimate.low * Number(draft.servings))}–{formatKcal(estimate.high * Number(draft.servings))} kcal · AI ประเมินจากภาพ</p>
-        <PhotoEstimateDetails estimate={estimate} servings={Number(draft.servings) || 1} formatKcal={formatKcal}/>
+        <PhotoEstimateDetails estimate={estimate} servings={Number(draft.servings) || 1} formatKcal={formatKcal}
+          note={`ชนิดอาหาร: ${confidenceLabels[draft.confidence]} · ปริมาณ: ${confidenceLabels[draft.portionConfidence]}`}/>
       </>}
       <details className="food-extra-details" open={!draft.nutrition || undefined}><summary>ปรับชื่อ แคลอรี หรือปริมาณ</summary><div className="food-extra-content">
       <label>ชื่ออาหาร<input required maxLength={100} value={draft.name} onChange={event => update(draft.key, { name: event.target.value })}/></label>
@@ -65,7 +67,7 @@ export function PhotoReview({ analysis, initialMeal, formatKcal, onConfirm }: {
     }}><Plus size={17}/>เพิ่มอาหารที่ตกหล่น</button>
     <p className="photo-total">{ready ? `รวมรายการที่ตรวจแล้ว ${formatKcal(confirmed.reduce((sum, item) => sum + (item ? (entryFood(item)?.kcal ?? 0) * item.servings : 0), 0))} kcal` : "ยอดยังไม่ครบ · ตรวจแคลอรีทุกรายการก่อน"}</p>
     <label>บันทึกในมื้อ<select value={meal} onChange={event => setMeal(event.target.value)}>{MEALS.map(value => <option key={value}>{value}</option>)}</select></label>
-    <label className="checkbox-label"><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)}/><span>ตรวจแล้วว่าอาหารครบ ปริมาณถูกต้อง และไม่มีรายการนับซ้ำ</span></label>
+    <label className="checkbox-label"><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)}/><span>ตรวจแล้วว่าอาหารครบ และปริมาณตรงที่กิน</span></label>
     <button type="submit" className="button primary full" disabled={!ready || !reviewed}><Check size={18}/>ยืนยันบันทึก {drafts.length} รายการ</button>
   </form>;
 }
