@@ -76,3 +76,15 @@ test("meal rendering states unknown nutrition explicitly and escapes user food n
   assert.ok(markup.includes("&lt;script&gt;"));
   assert.ok(!markup.includes("<script>"));
 });
+test("normal food form keeps optional nutrients and servings in a collapsed section", () => {
+  const { FoodForm } = loadSource("features/food/components/food-form");
+  const markup = renderToStaticMarkup(React.createElement(FoodForm, {
+    initialMeal: "มื้อเช้า", formatKcal: String, onSave() {},
+  }));
+  assert.match(markup, /<details class="food-extra-details">/);
+  assert.ok(markup.includes("<summary>รายละเอียดเพิ่มเติม</summary>"));
+  const details = markup.slice(markup.indexOf("<details"), markup.indexOf("</details>"));
+  assert.ok(details.includes("จำนวนเสิร์ฟ"));
+  assert.ok(details.includes("โปรตีน"));
+  assert.ok(markup.includes("แคลอรี (kcal)"));
+});

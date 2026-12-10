@@ -22,7 +22,7 @@ export function FoodForm({ initialMeal, formatKcal, onSave }: {
   return (
     <>
       <div className="meal-filters" role="group" aria-label="วิธีบันทึกอาหาร">
-        <button aria-pressed={mode === "manual"} onClick={() => setMode("manual")}>กรอกเอง / ใส่แคลอรี</button>
+        <button aria-pressed={mode === "manual"} onClick={() => setMode("manual")}>กรอกเอง</button>
         <button aria-pressed={mode === "catalog"} onClick={() => setMode("catalog")}>ค้นหาเมนูตัวอย่าง</button>
       </div>
       {mode === "manual" ? <form className="manual-food-form" onSubmit={event => {
@@ -31,12 +31,11 @@ export function FoodForm({ initialMeal, formatKcal, onSave }: {
         if (!food || !Number.isFinite(servings) || servings < .25 || servings > 10) { setError("ตรวจสอบแคลอรี สารอาหาร และจำนวนเสิร์ฟอีกครั้ง"); return; }
         onSave({ customFood: food }, meal, servings);
       }}>
-        <CustomFoodFields value={fields} onChange={setFields}/>
-        <div className="form-row">
-          <label>มื้ออาหาร<select value={meal} onChange={e => setMeal(e.target.value)}>{MEALS.map(item => <option key={item}>{item}</option>)}</select></label>
+        <CustomFoodFields value={fields} onChange={setFields} perServing={servings !== 1}>
           <label>จำนวนเสิร์ฟ<input type="number" min=".25" max="10" step="any" required value={servings || ""} onChange={e => setServings(Number(e.target.value))}/></label>
-        </div>
-        <p className="field-help">รวม {formatKcal((parseCustomFood(fields)?.kcal ?? 0) * servings)} kcal · บันทึกแค่แคลอรีได้โดยไม่ต้องใส่ชื่อ</p>
+        </CustomFoodFields>
+        <label>มื้ออาหาร<select value={meal} onChange={e => setMeal(e.target.value)}>{MEALS.map(item => <option key={item}>{item}</option>)}</select></label>
+        <p className="field-help">{servings !== 1 ? `รวม ${formatKcal((parseCustomFood(fields)?.kcal ?? 0) * servings)} kcal` : "ใส่เฉพาะแคลอรีก็ได้"}</p>
         {error && <p role="alert">{error}</p>}
         <button className="button primary" type="submit"><Plus size={18}/>บันทึกอาหาร</button>
       </form> : <>

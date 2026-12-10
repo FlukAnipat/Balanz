@@ -79,8 +79,11 @@ function MealEntry({ entry, formatKcal, detailed, onRemove, onUpdate, onUpdateCu
         } else onUpdate(entry.id, value);
         setEditing(false);
       }}>
-        {entry.customFood && onUpdateCustom && <CustomFoodFields value={fields} onChange={setFields}/>}
-        <label>จำนวนเสิร์ฟ<input aria-label={`จำนวนเสิร์ฟ ${food.name}`} type="number" min=".25" max="10" step="any" required value={servings} onChange={event => setServings(event.target.value)}/></label>
+        {entry.customFood && onUpdateCustom ? <CustomFoodFields value={fields} onChange={setFields}
+          perServing={Number(servings) !== 1} expanded={entry.servings !== 1 || [food.p, food.c, food.f].some(value => value !== null)}>
+          <label>จำนวนเสิร์ฟ<input aria-label={`จำนวนเสิร์ฟ ${food.name}`} type="number" min=".25" max="10" step="any" required value={servings} onChange={event => setServings(event.target.value)}/></label>
+        </CustomFoodFields> :
+          <label>จำนวนเสิร์ฟ<input aria-label={`จำนวนเสิร์ฟ ${food.name}`} type="number" min=".25" max="10" step="any" required value={servings} onChange={event => setServings(event.target.value)}/></label>}
         <span>≈ {formatKcal((entry.customFood ? parseCustomFood(fields)?.kcal ?? 0 : food.kcal) * (Number(servings) || 0))} kcal</span>
         {error && <p role="alert">{error}</p>}
         <button className="button primary" type="submit"><Check size={15}/>บันทึก</button>
