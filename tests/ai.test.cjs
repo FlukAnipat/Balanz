@@ -7,7 +7,8 @@ const config = readAIConfig({
   GEMINI_API_KEY: "test-google-key", GEMINI_MODEL: "test-vision",
   OPENROUTER_API_KEY: "test-router-key", OPENROUTER_MODEL: "openrouter/free",
 });
-const items = [{ name: "ไข่ต้ม", foodId: 5, servings: 1, confidence: "medium", portion: "หนึ่งฟอง ผ่าสองซีก", portionConfidence: "low" }];
+const { eggNutrition } = require("./helpers/photo-fixture.cjs");
+const items = [{ name: "ไข่ต้ม", foodId: 5, servings: 1, confidence: "medium", portion: "หนึ่งฟอง ผ่าสองซีก", portionConfidence: "low", nutrition: eggNutrition }];
 const analysis = { scene: "ไข่ต้มหนึ่งฟองผ่าสองซีก", coverage: "complete", warnings: [], items };
 const image = "data:image/jpeg;base64,/9j/test";
 const google = (data = analysis) => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(data) }] } }] });
@@ -93,6 +94,45 @@ test("cancelled requests never start a provider call", async () => {
   let calls = 0;
   await assert.rejects(analyzeFood({ config, image, fallbackConsent: true, signal: controller.signal, fetcher: async () => { calls++; return google(); } }), e => e.status === 499);
   assert.equal(calls, 0);
+});
+test("optional second Gemini model reviews original image and returns corrected analysis without a third call", async () => {
+  const reviewConfig = { ...config, geminiReviewModel: "test-review" };
+  let calls = 0;
+  const result = await analyzeFood({ config: reviewConfig, image, fallbackConsent: true, fetcher: async (url, init) => {
+    calls++;
+    if (calls === 1) return google();
+    assert.match(url, /test-review:generateContent/);
+    const body = JSON.parse(init.body);
+    assert.ok(body.contents[0].parts[0].text.includes("SECOND visual reviewer"));
+    assert.equal(body.contents[0].parts[1].inline_data.data, "/9j/test");
+    return google({ ...analysis, warnings: ["ตรวจน้ำมันเพิ่มเติมแล้ว"] });
+  } });
+  assert.equal(calls, 2);
+  assert.equal(result.model, "test-vision");
+  assert.equal(result.reviewedBy, "test-review");
+  assert.deepEqual(result.warnings, ["ตรวจน้ำมันเพิ่มเติมแล้ว"]);
+});
+test("failed second-model review returns a visible warning, not false validation or extra provider calls", async () => {
+  let calls = 0;
+  const result = await analyzeFood({ config: { ...config, geminiReviewModel: "test-review" }, image, fallbackConsent: true,
+    fetcher: async () => ++calls === 1 ? google() : new Response("", { status: 429 }) });
+  assert.equal(calls, 2);
+  assert.equal(result.reviewedBy, undefined);
+  assert.ok(result.warnings.some(warning => warning.includes("ไม่สำเร็จ")));
+});
+test("provider fallback consumes both calls and skips optional model review", async () => {
+  let calls = 0;
+  const result = await analyzeFood({ config: { ...config, geminiReviewModel: "test-review" }, image, fallbackConsent: true,
+    fetcher: async () => ++calls === 1 ? new Response("", { status: 429 }) : router() });
+  assert.equal(calls, 2);
+  assert.equal(result.provider, "openrouter");
+  assert.equal(result.reviewedBy, undefined);
+});
+test("configuring the primary model as reviewer never duplicates the same request", async () => {
+  let calls = 0;
+  await analyzeFood({ config: { ...config, geminiReviewModel: config.geminiModel }, image, fallbackConsent: true,
+    fetcher: async () => { calls++; return google(); } });
+  assert.equal(calls, 1);
 });
 test("missing configuration makes no network requests", async () => {
   await assert.rejects(analyzeFood({ config: readAIConfig({}), image, fallbackConsent: true, fetcher: async () => { assert.fail("Must not call provider"); } }), e => e.status === 503);

@@ -21,6 +21,7 @@ function readCSS(file) {
   const { FoodView } = loadSource("features/food/food-view");
   const { FoodForm } = loadSource("features/food/components/food-form");
   const { PhotoReview } = loadSource("features/food/components/photo-review");
+  const { estimate, eggNutrition } = require("./helpers/photo-fixture.cjs");
   const { Dialog } = loadSource("components/ui/dialog");
   const { DesktopNavigation, Topbar } = loadSource("components/layout/app-navigation");
   const { getDaySummary } = loadSource("lib/diary");
@@ -75,8 +76,8 @@ function readCSS(file) {
       React.createElement(PhotoReview, { initialMeal: "มื้อเช้า", formatKcal: formatNumber, onConfirm: noAction, analysis: {
         scene: "ข้าวขาหมู พร้อมผัก น้ำจิ้ม และไข่ต้มหนึ่งฟอง", coverage: "partial", warnings: ["ตรวจปริมาณข้าวที่อยู่ใต้เนื้อหมูด้วย"],
         items: [
-          { name: "ข้าวขาหมูรวมผักและน้ำจิ้ม ไม่รวมไข่", foodId: 0, servings: 1, confidence: "medium", portion: "หนึ่งจาน", portionConfidence: "low" },
-          { name: "ไข่ต้ม", foodId: 5, servings: 1, confidence: "high", portion: "หนึ่งฟองผ่าสองซีก", portionConfidence: "low" },
+          { name: "ข้าวขาหมูรวมผักและน้ำจิ้ม ไม่รวมไข่", foodId: 0, servings: 1, confidence: "medium", portion: "หนึ่งจาน", portionConfidence: "low", nutrition: estimate() },
+          { name: "ไข่ต้ม", foodId: 5, servings: 1, confidence: "high", portion: "หนึ่งฟองผ่าสองซีก", portionConfidence: "low", nutrition: eggNutrition },
         ],
       } }))),
     food: React.createElement(AuthProvider, null, foodFixture, React.createElement(MobileNavigation, { tab: "food", onTabChange: noAction, open: noAction, showDrawer: noAction, drawerOpen: false })),

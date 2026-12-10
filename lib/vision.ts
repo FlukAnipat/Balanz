@@ -1,7 +1,8 @@
 import { foods } from "./health";
+import { parsePhotoNutrition, type PhotoNutrition } from "./photo-nutrition";
 
 export type FoodSuggestion = { name: string; foodId: number; servings: number; confidence: "low" | "medium" | "high" };
-export type PhotoFood = FoodSuggestion & { portion: string; portionConfidence: "low" | "medium" | "high" };
+export type PhotoFood = FoodSuggestion & { portion: string; portionConfidence: "low" | "medium" | "high"; nutrition: PhotoNutrition };
 export type FoodAnalysis = { scene: string; coverage: "complete" | "partial" | "uncertain"; warnings: string[]; items: PhotoFood[] };
 
 // Require a whole-image inventory; an old catalog-only response must not look complete.
@@ -21,7 +22,7 @@ export function parseFoodAnalysis(value: unknown): FoodAnalysis {
     // A different dish cannot borrow an unrelated catalog food's calories.
     const food = foods.find(food => food.id === item.foodId);
     const matched = food?.name === item.name;
-    return { ...item, foodId: matched ? item.foodId : 0, servings: matched ? item.servings : 1,
+    return { ...item, foodId: matched ? item.foodId : 0, servings: 1, nutrition: parsePhotoNutrition(raw.nutrition),
       portion: raw.portion.trim(), portionConfidence: raw.portionConfidence as PhotoFood["portionConfidence"] };
   });
   return { scene: data.scene.trim(), coverage: data.coverage as FoodAnalysis["coverage"], warnings: data.warnings.map(v => (v as string).trim()), items };

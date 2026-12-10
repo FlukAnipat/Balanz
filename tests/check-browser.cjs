@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { chromium, expect } = require("@playwright/test");
 const root = path.resolve(__dirname, "..");
+const { estimate, eggNutrition } = require("./helpers/photo-fixture.cjs");
 
 (async () => {
   const html = fs.readFileSync(path.join(root, ".next/server/app/index.html"), "utf8");
@@ -184,8 +185,8 @@ const root = path.resolve(__dirname, "..");
       scene: "ข้าวขาหมู ผัก น้ำจิ้ม และไข่ต้มหนึ่งฟองผ่าสองซีก", coverage: "partial",
       warnings: ["ข้าวอยู่ใต้เนื้อหมู กะปริมาณไม่ได้"], provider: "gemini", model: "mock", fallbackUsed: false,
       items: [
-        { name: "ข้าวขาหมูรวมผักและน้ำจิ้ม ไม่รวมไข่", foodId: 0, servings: 1, confidence: "medium", portion: "หนึ่งจาน รวมผักและน้ำจิ้ม", portionConfidence: "low" },
-        { name: "ไข่ต้ม", foodId: 5, servings: 1, confidence: "high", portion: "หนึ่งฟองผ่าสองซีก", portionConfidence: "low" },
+        { name: "ข้าวขาหมูรวมผักและน้ำจิ้ม ไม่รวมไข่", foodId: 0, servings: 1, confidence: "medium", portion: "หนึ่งจาน รวมผักและน้ำจิ้ม", portionConfidence: "low", nutrition: estimate() },
+        { name: "ไข่ต้ม", foodId: 5, servings: 1, confidence: "high", portion: "หนึ่งฟองผ่าสองซีก", portionConfidence: "low", nutrition: eggNutrition },
       ],
     };
     await page.getByRole("navigation", { name: "เมนูหลักบนมือถือ" }).getByRole("button", { name: "วันนี้", exact: true }).click();
@@ -195,15 +196,17 @@ const root = path.resolve(__dirname, "..");
     await dialog.locator('input[type="file"]').nth(1).setInputFiles(path.join(root, "public/icon-192.png"));
     await dialog.getByRole("checkbox", { name: /ยินยอมส่งรูปนี้/ }).check();
     await dialog.getByRole("button", { name: "วิเคราะห์รูปอาหาร", exact: true }).click();
-    await expect(dialog.locator(".photo-total")).toContainText("ยอดยังไม่ครบ");
+    await expect(dialog.locator(".photo-total")).toContainText("778");
     await expect(dialog).toContainText("อาจตรวจไม่ครบทั้งจาน");
     await expect(dialog.getByRole("button", { name: "ยืนยันบันทึก 2 รายการ" })).toBeDisabled();
-    await dialog.getByLabel("แคลอรีต่อเสิร์ฟ (kcal)", { exact: true }).first().fill("700");
-    await expect(dialog.locator(".photo-total")).toContainText("775");
+    await expect(dialog.locator(".photo-estimated-kcal").first()).toContainText("700");
     await dialog.getByRole("checkbox", { name: /ตรวจแล้วว่าอาหารครบ/ }).check();
     await expect(dialog.getByRole("button", { name: "ยืนยันบันทึก 2 รายการ" })).toBeEnabled();
-    await dialog.getByLabel("ชื่ออาหาร", { exact: true }).first().fill("ข้าวขาหมู ผักและน้ำจิ้ม ไม่รวมไข่");
+    await dialog.getByText("ปรับชื่อ แคลอรี หรือปริมาณ", { exact: true }).first().click();
+    await dialog.getByLabel("เสิร์ฟ", { exact: true }).first().fill("2");
     await expect(dialog.getByRole("checkbox", { name: /ตรวจแล้วว่าอาหารครบ/ })).not.toBeChecked();
+    await expect(dialog.locator(".photo-total")).toContainText("1,478");
+    await dialog.getByLabel("เสิร์ฟ", { exact: true }).first().fill("1");
     await dialog.getByRole("button", { name: "เพิ่มอาหารที่ตกหล่น" }).click();
     await expect(dialog.getByRole("button", { name: "ยืนยันบันทึก 3 รายการ" })).toBeDisabled();
     await dialog.getByRole("button", { name: "ลบผล ", exact: true }).click();
@@ -211,7 +214,7 @@ const root = path.resolve(__dirname, "..");
     await dialog.getByRole("button", { name: "ยืนยันบันทึก 2 รายการ" }).click();
     await page.reload();
     await page.getByRole("button", { name: "ลองใช้โดยไม่เข้าสู่ระบบ", exact: false }).click();
-    await expect(page.getByRole("progressbar", { name: "พลังงานที่กินเทียบเป้าหมาย", exact: true })).toHaveAttribute("aria-valuenow", "1600");
+    await expect(page.getByRole("progressbar", { name: "พลังงานที่กินเทียบเป้าหมาย", exact: true })).toHaveAttribute("aria-valuenow", "1603");
     // Invalid local data must not crash the UI or silently overwrite the original.
     await page.evaluate(() => localStorage.setItem("balanz-v1", '{"profile":{},"entries":[null],"weights":[],"exercises":[]}'));
     await page.reload();

@@ -30,12 +30,12 @@ export function calculate(p: Profile) {
   return { bmr: Math.round(bmr), tdee, kcal, protein, fat, carbs: Math.round((kcal - protein * 4 - fat * 9) / 4), water: Math.round(p.weight * 35 / 250) * 250, bmi: +(p.weight / (p.height / 100) ** 2).toFixed(1) };
 }
 export function localDate(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
-export type CustomFood = { name: string; kcal: number; p: number | null; c: number | null; f: number | null };
+export type CustomFood = { name: string; kcal: number; p: number | null; c: number | null; f: number | null; photoEstimate?: import("./photo-nutrition").PhotoNutrition };
 export type FoodSelection = { foodId: number; customFood?: never } | { foodId?: never; customFood: CustomFood };
 export type Entry = { id: string; date: string; meal: string; servings: number } & FoodSelection;
 export function entryFood(entry: FoodSelection) {
   return entry.customFood
-    ? { ...entry.customFood, icon: "meal" as const, detail: "ข้อมูลที่กรอกเอง", category: "อาหารของฉัน" }
+    ? { ...entry.customFood, icon: "meal" as const, detail: entry.customFood.photoEstimate ? "ค่าประมาณจากภาพ" : "ข้อมูลที่กรอกเอง", category: "อาหารของฉัน" }
     : foods.find(food => food.id === entry.foodId);
 }
 export type Exercise = { id: string; date: string; name: string; minutes: number; kcal: number };

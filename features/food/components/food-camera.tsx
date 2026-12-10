@@ -20,6 +20,7 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
   const { session } = useAuth();
   const [providers, setProviders] = useState<Provider[] | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
+  const [reviewEnabled, setReviewEnabled] = useState(false);
   const [photo, setPhoto] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -27,7 +28,7 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
   const [busy, setBusy] = useState(false);
   const [analysis, setAnalysis] = useState<FoodAnalysis | null>(null);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{ provider: Provider; model: string; fallbackUsed: boolean } | null>(null);
+  const [result, setResult] = useState<{ provider: Provider; model: string; fallbackUsed: boolean; reviewedBy?: string } | null>(null);
   const captureInput = useRef<HTMLInputElement>(null);
   const libraryInput = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
@@ -40,6 +41,7 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
       .then(data => {
         setProviders(Array.isArray(data.providers) ? data.providers.filter((p: unknown) => p === "gemini" || p === "openrouter") : []);
         setAuthRequired(data.authRequired === true);
+        setReviewEnabled(data.reviewEnabled === true);
       })
       .catch(() => { if (!controller.signal.aborted) setProviders([]); });
     return () => { controller.abort(); request.current?.abort(); version.current++; };
@@ -81,7 +83,8 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
       if (current !== version.current) return;
       const parsed = parseFoodAnalysis(data);
       if (!["gemini", "openrouter"].includes(data.provider)) throw new Error("ไม่พบแหล่งที่มาของผลวิเคราะห์");
-      setAnalysis(parsed); setResult({ provider: data.provider, model: String(data.model || ""), fallbackUsed: data.fallbackUsed === true });
+      setAnalysis(parsed); setResult({ provider: data.provider, model: String(data.model || ""), fallbackUsed: data.fallbackUsed === true,
+        reviewedBy: typeof data.reviewedBy === "string" ? data.reviewedBy.slice(0, 150) : undefined });
     } catch (e) {
       if (!controller.signal.aborted && current === version.current) setError(e instanceof Error ? e.message : "วิเคราะห์ไม่สำเร็จ");
     } finally { if (current === version.current) setBusy(false); }
@@ -100,6 +103,7 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
     <div className="ai-provider-status"><Sparkles size={17}/><div><strong>{providers === null ? "กำลังตรวจการตั้งค่า AI…" : primary ? `${primary === "gemini" ? "Gemini" : "OpenRouter ฟรี"} เป็นตัวหลัก` : "ยังไม่ได้เปิดใช้ AI"}</strong><p>{primary ? "ตั้งค่าไว้แล้ว · จะตรวจการใช้งานจริงเมื่อกดวิเคราะห์" : "ยังค้นหาเมนูและบันทึกอาหารด้วยตัวเองได้ฟรี"}</p></div>{primary && <span className="provider-tag">AI VISION</span>}</div>
     {authRequired && !session && <div className="info-box">เว็บไซต์นี้เปิดใช้ระบบบัญชี กรุณาเข้าสู่ระบบจากเมนู “บัญชี” ก่อนวิเคราะห์ด้วย AI โหมดทดลองยังบันทึกอาหารด้วยมือได้</div>}
     {primary && <div className="consent-panel">
+      {reviewEnabled && <p className="field-help">เปิดตรวจทานด้วย Gemini 2 รุ่น · ส่งรูปให้ Google สูงสุด 2 ครั้ง ใช้เวลาและโควตาเพิ่ม ไม่รับประกันว่าแม่นยำขึ้นทุกครั้ง</p>}
       <label className="checkbox-label"><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)}/><span>ยินยอมส่งรูปนี้ให้ <strong>{names[primary]}</strong> เพื่อวิเคราะห์อาหาร</span></label>
       {providers!.length > 1 && <label className="checkbox-label fallback-consent"><input type="checkbox" checked={fallbackConsent} disabled={busy} onChange={e => setFallbackConsent(e.target.checked)}/><span>อนุญาตให้ส่งรูปไป <strong>OpenRouter โมเดลฟรี</strong> หาก Gemini โควตาเต็มหรือไม่พร้อม <small>ไม่เลือก = ใช้ Gemini เท่านั้น</small></span></label>}
       <p className="field-help">Free tier อาจใช้รูปเพื่อปรับปรุงบริการ โปรดตรวจนโยบายผู้ให้บริการ หลีกเลี่ยงใบหน้า ฉลากที่มีชื่อ และข้อมูลส่วนตัว ระบบไม่ส่งโปรไฟล์สุขภาพไปพร้อมรูป</p>
@@ -109,7 +113,7 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
     {error && <div className="notice" role="alert">{error}<p>ยังไม่บันทึกอาหาร คุณสามารถลองใหม่หรือค้นหาเมนูเองได้</p></div>}
     {analysis && <div className="suggestions">
       <div className="result-heading"><span className="result-icon"><Check size={19}/></span><div><h3>ตรวจอาหารที่พบ</h3><p>ยังไม่บันทึก จนกว่าคุณจะยืนยัน</p></div></div>
-      {result && <div className="result-source">วิเคราะห์โดย {result.provider === "gemini" ? "Gemini" : "OpenRouter"}{result.fallbackUsed ? " · ใช้บริการสำรอง" : ""}<small>โมเดล: {result.model}</small></div>}
+      {result && <div className="result-source">วิเคราะห์โดย {result.provider === "gemini" ? "Gemini" : "OpenRouter"}{result.fallbackUsed ? " · ใช้บริการสำรอง" : ""}<small>โมเดล: {result.model}</small>{result.reviewedBy && <small>ตรวจทานภาพซ้ำ: {result.reviewedBy}</small>}</div>}
       <PhotoReview analysis={analysis} initialMeal={initialMeal} formatKcal={formatKcal} onConfirm={onConfirm}/>
     </div>}
     <button className="button secondary full" onClick={onManual}><Search size={18}/>ค้นหาเมนูด้วยตัวเอง</button>

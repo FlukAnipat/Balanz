@@ -7,6 +7,7 @@ import type { FormatKcal } from "@/features/balanz/types";
 import { entryFood, type CustomFood, type Entry } from "@/lib/health";
 import { emptyFoodFields, parseCustomFood } from "@/lib/custom-food";
 import { CustomFoodFields } from "./custom-food-fields";
+import { PhotoEstimateDetails } from "./photo-estimate-details";
 import { sumNutrition } from "@/lib/diary";
 import { formatNumber } from "@/lib/format";
 import { FoodIcon, MealIcon } from "@/components/icons/domain-icons";
@@ -68,6 +69,7 @@ function MealEntry({ entry, formatKcal, detailed, onRemove, onUpdate, onUpdateCu
         }}><Pencil size={15}/></button>}
         <button className="icon-button" aria-label={`ลบ ${food.name}`} onClick={() => onRemove(entry.id)}><Trash2 size={16}/></button>
       </div>
+      {detailed && entry.customFood?.photoEstimate && <PhotoEstimateDetails estimate={entry.customFood.photoEstimate} servings={entry.servings} formatKcal={formatKcal}/>}
       {editing && onUpdate && <form className={`entry-editor ${entry.customFood ? "custom-entry-editor" : ""}`} onSubmit={event => {
         event.preventDefault();
         const value = Number(servings);
@@ -75,6 +77,9 @@ function MealEntry({ entry, formatKcal, detailed, onRemove, onUpdate, onUpdateCu
         if (entry.customFood && onUpdateCustom) {
           const custom = parseCustomFood(fields);
           if (!custom) { setError("ตรวจสอบแคลอรีและสารอาหารอีกครั้ง"); return; }
+          if (entry.customFood.photoEstimate && custom.name === entry.customFood.name && custom.kcal === entry.customFood.kcal) {
+            custom.photoEstimate = entry.customFood.photoEstimate;
+          }
           onUpdateCustom(entry.id, value, custom);
         } else onUpdate(entry.id, value);
         setEditing(false);

@@ -10,9 +10,12 @@ const headers = { "Cache-Control": "no-store" };
 const budget = new AIBudget(Math.min(100, Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 20)));
 
 export async function GET() {
-  const providers = availableProviders(readAIConfig(process.env));
+  const config = readAIConfig(process.env);
+  const providers = availableProviders(config);
   // "Configured" only, not a health check or a guarantee of provider availability.
-  return NextResponse.json({ available: providers.length > 0, providers, primary: providers[0] || null, authRequired: hasSupabaseSettings() }, { headers });
+  return NextResponse.json({ available: providers.length > 0, providers, primary: providers[0] || null,
+    reviewEnabled: providers[0] === "gemini" && Boolean(config.geminiReviewModel && config.geminiReviewModel !== config.geminiModel),
+    authRequired: hasSupabaseSettings() }, { headers });
 }
 
 export async function POST(request: NextRequest) {
