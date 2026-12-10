@@ -3,6 +3,7 @@ import { parseFoodAnalysis, type FoodAnalysis } from "./vision";
 import { photoReferences } from "./photo-nutrition";
 import { foodAnalysisSchema } from "./food-analysis-schema";
 import { AIResponseError, decodeAIResponse } from "./ai-response";
+import { providerRejection } from "./ai-provider-error";
 
 export type ProviderId = "gemini" | "openrouter";
 export type AIConfig = { geminiKey: string; geminiModel: string; geminiReviewModel: string; openrouterKey: string; openrouterModel: string };
@@ -51,7 +52,7 @@ For each item provide nutrition.components with estimated edible grams and kcalP
 Use visible scale cues (whole egg, utensils, standard bowl/plate) only if present. Never assume a known plate diameter from pixels alone.
 Estimate cooked edible weight, exclude bones/containers, account for depth and hidden rice, and explain which scale cues you used in basis. If no scale cue exists, widen low/high and lower portionConfidence rather than pretending exact grams.
 Self-check the ENTIRE scene against your item list, then recheck component weights, preparation, energy densities, egg halves, sauces and double-counting before responding.
-Return the complete response using the supplied JSON schema. Keep scene, portion and basis concise and within the character limits. Put calories ONLY in nutrition.components (grams and kcalPer100g) with nutrition.low/high in kcal and nutrition.basis explaining assumptions.
+Return the complete response using the supplied JSON schema. Use concise non-empty Thai strings: scene <=500 characters, name <=100, portion <=200, basis <=600, each warning <=300 (at most 10 warnings). At most 15 components per item. Grams must be 0..3000, kcalPer100g 0..950, low/high 0..10000. Put calories ONLY in nutrition.components (grams and kcalPer100g) with nutrition.low/high in kcal and nutrition.basis explaining assumptions.
 Use foodId ONLY when the ENTIRE item matches catalog preparation/composition, and copy its exact catalog name. Otherwise use 0 and its real name. NEVER substitute chicken rice or eggs for pork-leg rice.
 For ALL foods servings is 1 representing the entire visible amount of that item. Calculate nutrition for that amount, NOT a catalog serving. Count WHOLE eggs: two halves are ONE egg, not two servings (about 50 g edible for one large egg).
 Preserve unmatched foods, NEVER omit them.
@@ -99,7 +100,7 @@ async function invoke(provider: ProviderId, config: AIConfig, image: string, sig
     // Configuration/auth/content errors must not silently send the photo to another provider.
     if (response.status === 429) throw new AnalysisError("โควตา AI เต็มชั่วคราว ลองภายหลังหรือค้นหาอาหารเอง", 429, true);
     if (response.status >= 500 || response.status === 408) throw new AnalysisError("บริการ AI ไม่พร้อมชั่วคราว", 503, true);
-    throw new AnalysisError("ผู้ให้บริการไม่รับคำขอนี้ กรุณาตรวจ key รุ่นโมเดล และสิทธิ์การใช้ภาพ", 502);
+    throw new AnalysisError(await providerRejection(response, provider), 502);
   }
   try {
     const payload = await response.json();
