@@ -42,7 +42,7 @@ export function AppDialogs({ modal, store, summary, date, meal, setMeal, formatK
       {modal === "camera" && <FoodCamera initialMeal={meal} formatKcal={formatKcal} onManual={() => open("food")} onConfirm={(items, selectedMeal) => {
         dispatch({
           type: "food/add",
-          entries: items.map(item => ({ id: crypto.randomUUID(), date, meal: selectedMeal, foodId: item.foodId, servings: item.servings })),
+          entries: items.map(item => ({ id: crypto.randomUUID(), date, meal: selectedMeal, ...item })),
         });
         setMeal(selectedMeal);
         saved("ยืนยันและบันทึกอาหารแล้ว");

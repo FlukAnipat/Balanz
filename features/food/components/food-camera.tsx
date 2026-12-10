@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Check, ChevronRight, ImagePlus, LoaderCircle, Search, ShieldCheck, Sparkles, X } from "lucide-react";
-import { foods } from "@/lib/health";
-import { parseSuggestions, type FoodSuggestion } from "@/lib/vision";
-import { MEALS } from "@/features/balanz/constants";
+import { Camera, Check, ChevronRight, ImagePlus, LoaderCircle, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { parseFoodAnalysis, type FoodAnalysis } from "@/lib/vision";
+import { PhotoReview } from "./photo-review";
+import type { ConfirmedPhotoFood } from "../lib/photo-review";
 import { authenticatedFetch } from "@/lib/supabase/browser";
 import { useAuth } from "@/features/auth/auth-provider";
 
@@ -14,7 +14,7 @@ const names = { gemini: "Google Gemini", openrouter: "OpenRouter และผู
 export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
   initialMeal: string;
   formatKcal: (n: number) => string;
-  onConfirm: (items: FoodSuggestion[], meal: string) => void;
+  onConfirm: (items: ConfirmedPhotoFood[], meal: string) => void;
   onManual: () => void;
 }) {
   const { session } = useAuth();
@@ -25,8 +25,7 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
   const [consent, setConsent] = useState(false);
   const [fallbackConsent, setFallbackConsent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [items, setItems] = useState<FoodSuggestion[]>([]);
-  const [meal, setMeal] = useState(initialMeal);
+  const [analysis, setAnalysis] = useState<FoodAnalysis | null>(null);
   const [error, setError] = useState("");
   const [result, setResult] = useState<{ provider: Provider; model: string; fallbackUsed: boolean } | null>(null);
   const captureInput = useRef<HTMLInputElement>(null);
@@ -49,7 +48,7 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
   async function choosePhoto(file?: File) {
     if (!file) return;
     const current = ++version.current;
-    request.current?.abort(); setBusy(false); setError(""); setItems([]); setResult(null);
+    request.current?.abort(); setBusy(false); setError(""); setAnalysis(null); setResult(null);
     setPhoto(""); setConsent(false); setFallbackConsent(false);
     if (!file.type.startsWith("image/")) { setError("กรุณาเลือกไฟล์รูปภาพ"); return; }
     if (file.size > 20 * 1024 * 1024) { setError("เลือกรูปขนาดไม่เกิน 20 MB"); return; }
@@ -71,7 +70,7 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
     const current = version.current;
     const controller = new AbortController();
     request.current = controller;
-    setBusy(true); setItems([]); setError(""); setResult(null);
+    setBusy(true); setAnalysis(null); setError(""); setResult(null);
     try {
       const response = await authenticatedFetch("/api/analyze", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -80,9 +79,9 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "วิเคราะห์ไม่สำเร็จ");
       if (current !== version.current) return;
-      const parsed = parseSuggestions(data);
+      const parsed = parseFoodAnalysis(data);
       if (!["gemini", "openrouter"].includes(data.provider)) throw new Error("ไม่พบแหล่งที่มาของผลวิเคราะห์");
-      setItems(parsed); setResult({ provider: data.provider, model: String(data.model || ""), fallbackUsed: data.fallbackUsed === true });
+      setAnalysis(parsed); setResult({ provider: data.provider, model: String(data.model || ""), fallbackUsed: data.fallbackUsed === true });
     } catch (e) {
       if (!controller.signal.aborted && current === version.current) setError(e instanceof Error ? e.message : "วิเคราะห์ไม่สำเร็จ");
     } finally { if (current === version.current) setBusy(false); }
@@ -90,7 +89,7 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
   const primary = providers?.[0];
   return <div className="camera-flow">
     <div className="camera-steps" aria-label="ขั้นตอนบันทึกรูป">
-      {["ถ่ายอาหาร", "ตรวจปริมาณ", "ยืนยันบันทึก"].map((label, i) => <span className={(i === 0 && !items.length) || (i === 1 && items.length) ? "current" : ""} key={label}><b>{i + 1}</b>{label}{i < 2 && <ChevronRight size={13}/>}</span>)}
+      {["ถ่ายอาหาร", "ตรวจทั้งจาน", "ยืนยันบันทึก"].map((label, i) => <span className={(i === 0 && !analysis) || (i === 1 && analysis) ? "current" : ""} key={label}><b>{i + 1}</b>{label}{i < 2 && <ChevronRight size={13}/>}</span>)}
     </div>
     <input ref={captureInput} type="file" accept="image/*" capture="environment" hidden onChange={e => { void choosePhoto(e.target.files?.[0]); e.target.value = ""; }}/>
     <input ref={libraryInput} type="file" accept="image/*" hidden onChange={e => { void choosePhoto(e.target.files?.[0]); e.target.value = ""; }}/>
@@ -108,17 +107,10 @@ export function FoodCamera({ initialMeal, formatKcal, onConfirm, onManual }: {
     </div>}
     {busy && <p role="status" className="field-help">อาจใช้เวลาประมาณ 20–40 วินาที กำลังรอผลจากผู้ให้บริการ</p>}
     {error && <div className="notice" role="alert">{error}<p>ยังไม่บันทึกอาหาร คุณสามารถลองใหม่หรือค้นหาเมนูเองได้</p></div>}
-    {items.length > 0 && <div className="suggestions">
+    {analysis && <div className="suggestions">
       <div className="result-heading"><span className="result-icon"><Check size={19}/></span><div><h3>ตรวจอาหารที่พบ</h3><p>ยังไม่บันทึก จนกว่าคุณจะยืนยัน</p></div></div>
       {result && <div className="result-source">วิเคราะห์โดย {result.provider === "gemini" ? "Gemini" : "OpenRouter"}{result.fallbackUsed ? " · ใช้บริการสำรอง" : ""}<small>โมเดล: {result.model}</small></div>}
-      <div className="info-box">ปริมาณจากรูปอาจคลาดเคลื่อน 20–30% หรือมากกว่า ตรวจจำนวนเสิร์ฟเองด้วย น้ำมัน น้ำจิ้ม และสิ่งที่มองไม่เห็นอาจทำให้ค่าจริงต่างออกไป</div>
-      {items.map((item, i) => <div className="suggestion" key={i}>
-        <div className="suggestion-heading"><strong>{item.name}</strong><span>ความมั่นใจ: {{ low: "ต่ำ", medium: "ปานกลาง", high: "สูง" }[item.confidence]}</span><button className="icon-button" aria-label={`ลบผล ${item.name}`} onClick={() => setItems(v => v.filter((_, n) => n !== i))}><X size={16}/></button></div>
-        <div className="form-row"><label>เมนูที่ใช้คำนวณ<select value={item.foodId} onChange={e => setItems(v => v.map((x, n) => n === i ? { ...x, foodId: +e.target.value } : x))}><option value={0}>ยังจับคู่ไม่ได้ · เลือกเมนูเอง</option>{foods.map(f => <option value={f.id} key={f.id}>{f.name}</option>)}</select></label><label>เสิร์ฟ<input type="number" min=".25" max="5" step=".25" value={item.servings || ""} onChange={e => setItems(v => v.map((x, n) => n === i ? { ...x, servings: +e.target.value } : x))}/></label></div>
-        <p className="field-help">≈ {item.foodId ? formatKcal((foods.find(f => f.id === item.foodId)?.kcal || 0) * item.servings) : "—"} kcal · คำนวณจากฐานอาหารเริ่มต้นที่ยังไม่ผ่านการตรวจสอบ</p>
-      </div>)}
-      <label>บันทึกในมื้อ<select value={meal} onChange={e => setMeal(e.target.value)}>{MEALS.map(m => <option key={m}>{m}</option>)}</select></label>
-      <button className="button primary full" disabled={items.some(s => !s.foodId || !Number.isFinite(s.servings) || s.servings < .25 || s.servings > 5)} onClick={() => onConfirm(items, meal)}><Check size={18}/>ยืนยันบันทึก {items.length} รายการ</button>
+      <PhotoReview analysis={analysis} initialMeal={initialMeal} formatKcal={formatKcal} onConfirm={onConfirm}/>
     </div>}
     <button className="button secondary full" onClick={onManual}><Search size={18}/>ค้นหาเมนูด้วยตัวเอง</button>
     <p className="camera-privacy"><ShieldCheck size={15}/>Balanz ไม่บันทึกรูปไว้ · ไม่สลับไปโมเดลเสียเงิน</p>

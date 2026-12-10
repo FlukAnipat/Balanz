@@ -39,3 +39,13 @@
 .result-source { font-size: 12px; color: var(--accent-ink); margin-top: 13px; padding: 10px 12px; background: var(--accent-soft); border: 1px solid var(--line); border-radius: 9px; }
 .result-source small { display: block; font-size: 10px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
 .camera-privacy { font-size: 10px; color: var(--muted); display: flex; justify-content: center; gap: 6px; align-items: center; margin-top: 17px; }
+.photo-review > .button.secondary { margin-top: 14px; }
+.photo-review .info-box p { margin-top: 6px; }
+.photo-review .photo-warning { font-weight: 600; color: var(--warm); }
+.photo-review .food-extra-details { margin-top: 12px; }
+.photo-total { margin-top: 16px; font-size: 13px; font-weight: 500; color: var(--accent-ink); }
+.photo-review .suggestion-heading strong { overflow-wrap: anywhere; min-width: 0; flex: 1; }
+.photo-review .suggestion-heading .icon-button { flex-shrink: 0; }
+@media (max-width: 700px) {
+  .photo-review .suggestion input, .photo-review .suggestion select { font-size: 16px !important; }
+}

@@ -7,10 +7,11 @@ const config = readAIConfig({
   GEMINI_API_KEY: "test-google-key", GEMINI_MODEL: "test-vision",
   OPENROUTER_API_KEY: "test-router-key", OPENROUTER_MODEL: "openrouter/free",
 });
-const items = [{ name: "ไข่ต้ม", foodId: 5, servings: 1, confidence: "medium" }];
+const items = [{ name: "ไข่ต้ม", foodId: 5, servings: 1, confidence: "medium", portion: "หนึ่งฟอง ผ่าสองซีก", portionConfidence: "low" }];
+const analysis = { scene: "ไข่ต้มหนึ่งฟองผ่าสองซีก", coverage: "complete", warnings: [], items };
 const image = "data:image/jpeg;base64,/9j/test";
-const google = (data = { items }) => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(data) }] } }] });
-const router = () => Response.json({ model: "test/vision:free", choices: [{ message: { content: JSON.stringify({ items }) } }] });
+const google = (data = analysis) => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(data) }] } }] });
+const router = () => Response.json({ model: "test/vision:free", choices: [{ message: { content: JSON.stringify(analysis) } }] });
 
 test("provider order prefers Gemini, then OpenRouter", () => {
   assert.deepEqual(availableProviders(config), ["gemini", "openrouter"]);
@@ -68,7 +69,7 @@ test("no-food response is not retried and cannot create entries", async () => {
   assert.equal(calls, 1);
 });
 test("malformed AI output fails validation without invented nutrition", async () => {
-  await assert.rejects(analyzeFood({ config, image, fallbackConsent: true, fetcher: async () => google({ items: [{ ...items[0], foodId: 999 }] }) }), e => e.status === 422);
+  await assert.rejects(analyzeFood({ config, image, fallbackConsent: true, fetcher: async () => google({ ...analysis, items: [{ ...items[0], foodId: 999 }] }) }), e => e.status === 422);
 });
 test("network error can use the explicitly allowed backup", async () => {
   let calls = 0;

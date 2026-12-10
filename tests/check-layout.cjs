@@ -20,6 +20,7 @@ function readCSS(file) {
   const { MoreDrawer } = loadSource("components/layout/more-drawer");
   const { FoodView } = loadSource("features/food/food-view");
   const { FoodForm } = loadSource("features/food/components/food-form");
+  const { PhotoReview } = loadSource("features/food/components/photo-review");
   const { Dialog } = loadSource("components/ui/dialog");
   const { DesktopNavigation, Topbar } = loadSource("components/layout/app-navigation");
   const { getDaySummary } = loadSource("lib/diary");
@@ -70,6 +71,14 @@ function readCSS(file) {
     dashboard: React.createElement(AuthProvider, null, React.createElement(BalanzApp)),
     manualFood: React.createElement(AuthProvider, null, React.createElement(BalanzApp), React.createElement(Dialog, { title: "เพิ่มอาหาร", close: noAction },
       React.createElement(FoodForm, { initialMeal: "มื้อเช้า", formatKcal: formatNumber, onSave: noAction }))),
+    photoReview: React.createElement(AuthProvider, null, React.createElement(BalanzApp), React.createElement(Dialog, { title: "ตรวจอาหารทั้งจาน", close: noAction },
+      React.createElement(PhotoReview, { initialMeal: "มื้อเช้า", formatKcal: formatNumber, onConfirm: noAction, analysis: {
+        scene: "ข้าวขาหมู พร้อมผัก น้ำจิ้ม และไข่ต้มหนึ่งฟอง", coverage: "partial", warnings: ["ตรวจปริมาณข้าวที่อยู่ใต้เนื้อหมูด้วย"],
+        items: [
+          { name: "ข้าวขาหมูรวมผักและน้ำจิ้ม ไม่รวมไข่", foodId: 0, servings: 1, confidence: "medium", portion: "หนึ่งจาน", portionConfidence: "low" },
+          { name: "ไข่ต้ม", foodId: 5, servings: 1, confidence: "high", portion: "หนึ่งฟองผ่าสองซีก", portionConfidence: "low" },
+        ],
+      } }))),
     food: React.createElement(AuthProvider, null, foodFixture, React.createElement(MobileNavigation, { tab: "food", onTabChange: noAction, open: noAction, showDrawer: noAction, drawerOpen: false })),
     progress: React.createElement(AuthProvider, null, progressFixture),
     drawer: React.createElement(AuthProvider, null, React.createElement(BalanzApp), React.createElement(MoreDrawer, {

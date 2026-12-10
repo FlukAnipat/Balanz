@@ -12,12 +12,14 @@ const root = path.resolve(__dirname, "..");
     const context = await browser.newContext({ serviceWorkers: "block", reducedMotion: "reduce" });
     const page = await context.newPage();
     const errors = [];
+    let photoAnalysis = null;
     page.on("pageerror", error => errors.push(error.message));
     await page.route("**/*", async route => {
       const url = new URL(route.request().url());
       if (url.origin !== "https://balanz.test") return route.abort();
       if (url.pathname === "/") return route.fulfill({ contentType: "text/html", body: html });
-      if (url.pathname === "/api/analyze") return route.fulfill({ json: { available: false, providers: [] } });
+      if (url.pathname === "/api/analyze") return route.fulfill({ json: route.request().method() === "POST"
+        ? photoAnalysis : { available: Boolean(photoAnalysis), providers: photoAnalysis ? ["gemini"] : [], authRequired: false } });
       if (["/icon.svg", "/favicon-32.png", "/apple-touch-icon.png"].includes(url.pathname)) {
         return route.fulfill({ path: path.join(root, "public", url.pathname) });
       }
@@ -177,6 +179,39 @@ const root = path.resolve(__dirname, "..");
     await expect(page.locator(".journal-summary")).toContainText("925");
     await page.getByRole("button", { name: "ลบ บันทึกแคลอรี", exact: true }).click();
     await expect(page.locator(".journal-summary")).toContainText("825");
+    // Mock vision output only: validate review/save flow, not real model recognition.
+    photoAnalysis = {
+      scene: "ข้าวขาหมู ผัก น้ำจิ้ม และไข่ต้มหนึ่งฟองผ่าสองซีก", coverage: "partial",
+      warnings: ["ข้าวอยู่ใต้เนื้อหมู กะปริมาณไม่ได้"], provider: "gemini", model: "mock", fallbackUsed: false,
+      items: [
+        { name: "ข้าวขาหมูรวมผักและน้ำจิ้ม ไม่รวมไข่", foodId: 0, servings: 1, confidence: "medium", portion: "หนึ่งจาน รวมผักและน้ำจิ้ม", portionConfidence: "low" },
+        { name: "ไข่ต้ม", foodId: 5, servings: 1, confidence: "high", portion: "หนึ่งฟองผ่าสองซีก", portionConfidence: "low" },
+      ],
+    };
+    await page.getByRole("navigation", { name: "เมนูหลักบนมือถือ" }).getByRole("button", { name: "วันนี้", exact: true }).click();
+    await page.locator(".scan-food").click();
+    dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Gemini เป็นตัวหลัก");
+    await dialog.locator('input[type="file"]').nth(1).setInputFiles(path.join(root, "public/icon-192.png"));
+    await dialog.getByRole("checkbox", { name: /ยินยอมส่งรูปนี้/ }).check();
+    await dialog.getByRole("button", { name: "วิเคราะห์รูปอาหาร", exact: true }).click();
+    await expect(dialog.locator(".photo-total")).toContainText("ยอดยังไม่ครบ");
+    await expect(dialog).toContainText("อาจตรวจไม่ครบทั้งจาน");
+    await expect(dialog.getByRole("button", { name: "ยืนยันบันทึก 2 รายการ" })).toBeDisabled();
+    await dialog.getByLabel("แคลอรีต่อเสิร์ฟ (kcal)", { exact: true }).first().fill("700");
+    await expect(dialog.locator(".photo-total")).toContainText("775");
+    await dialog.getByRole("checkbox", { name: /ตรวจแล้วว่าอาหารครบ/ }).check();
+    await expect(dialog.getByRole("button", { name: "ยืนยันบันทึก 2 รายการ" })).toBeEnabled();
+    await dialog.getByLabel("ชื่ออาหาร", { exact: true }).first().fill("ข้าวขาหมู ผักและน้ำจิ้ม ไม่รวมไข่");
+    await expect(dialog.getByRole("checkbox", { name: /ตรวจแล้วว่าอาหารครบ/ })).not.toBeChecked();
+    await dialog.getByRole("button", { name: "เพิ่มอาหารที่ตกหล่น" }).click();
+    await expect(dialog.getByRole("button", { name: "ยืนยันบันทึก 3 รายการ" })).toBeDisabled();
+    await dialog.getByRole("button", { name: "ลบผล ", exact: true }).click();
+    await dialog.getByRole("checkbox", { name: /ตรวจแล้วว่าอาหารครบ/ }).check();
+    await dialog.getByRole("button", { name: "ยืนยันบันทึก 2 รายการ" }).click();
+    await page.reload();
+    await page.getByRole("button", { name: "ลองใช้โดยไม่เข้าสู่ระบบ", exact: false }).click();
+    await expect(page.getByRole("progressbar", { name: "พลังงานที่กินเทียบเป้าหมาย", exact: true })).toHaveAttribute("aria-valuenow", "1600");
     // Invalid local data must not crash the UI or silently overwrite the original.
     await page.evaluate(() => localStorage.setItem("balanz-v1", '{"profile":{},"entries":[null],"weights":[],"exercises":[]}'));
     await page.reload();
