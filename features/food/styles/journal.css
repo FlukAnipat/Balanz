@@ -1,4 +1,15 @@
 .journal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+.manual-food-form { display: grid; gap: 12px; }
+.manual-food-form > .button { margin-top: 6px; width: 100%; }
+.custom-food-fields { display: grid; gap: 14px; min-width: 0; width: 100%; }
+.custom-food-fields label { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: 12px; color: var(--muted); }
+.custom-food-fields input { width: 100%; min-width: 0; }
+.custom-macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.custom-entry-editor > .custom-food-fields { flex-basis: 100%; }
+.dialog .custom-food-fields label { margin-top: 0; }
+.dialog .manual-food-form { margin-top: 18px; }
+.manual-food-form [role="alert"], .entry-editor [role="alert"] { color: var(--warm); font-size: 12px; }
+.logged-food strong { overflow-wrap: anywhere; }
 .journal-kicker { font-size: 14px; font-weight: 600; }
 .journal-toolbar > div > p { font-size: 11px; color: var(--muted); margin-top: 4px; }
 .journal-toolbar > div:last-child { display: flex; align-items: center; gap: 9px; }

@@ -1,4 +1,5 @@
-import { initialStore, type Entry, type Exercise, type Profile, type StepDay, type Store, type Weight } from "./health";
+import { initialStore, type CustomFood, type Entry, type Exercise, type Profile, type StepDay, type Store, type Weight } from "./health";
+import { isCustomFood } from "./custom-food";
 
 export type HealthAction =
   | { type: "hydrate"; store: Store }
@@ -6,6 +7,7 @@ export type HealthAction =
   | { type: "food/add"; entries: Entry[] }
   | { type: "food/remove"; id: string }
   | { type: "food/update-servings"; id: string; servings: number }
+  | { type: "food/update-custom"; id: string; servings: number; food: CustomFood }
   | { type: "water/change"; date: string; amount: number }
   | { type: "weight/save"; weight: Weight }
   | { type: "exercise/add"; exercise: Exercise }
@@ -24,6 +26,11 @@ export function healthReducer(store: Store, action: HealthAction): Store {
     case "food/update-servings": {
       if (!Number.isFinite(action.servings) || action.servings < .25 || action.servings > 10) return store;
       return { ...store, entries: store.entries.map(entry => entry.id === action.id ? { ...entry, servings: action.servings } : entry) };
+    }
+    case "food/update-custom": {
+      if (!isCustomFood(action.food) || !Number.isFinite(action.servings) || action.servings < .25 || action.servings > 10) return store;
+      return { ...store, entries: store.entries.map(entry => entry.id === action.id && entry.customFood
+        ? { ...entry, servings: action.servings, customFood: { ...action.food } } : entry) };
     }
     case "water/change": return { ...store, water: { ...store.water, [action.date]: Math.max(0, (store.water[action.date] || 0) + action.amount) } };
     case "weight/save": return {

@@ -1,15 +1,15 @@
-import { calculate, foods, type Entry, type Store, type Weight } from "./health";
+import { calculate, entryFood, type Entry, type Store, type Weight } from "./health";
 import { offsetDate } from "./format";
 
 export function sumNutrition(entries: Entry[]) {
   return entries.reduce((total, entry) => {
-    const food = foods.find(food => food.id === entry.foodId);
+    const food = entryFood(entry);
     if (!food) return total;
     return {
       kcal: total.kcal + food.kcal * entry.servings,
-      p: total.p + food.p * entry.servings,
-      c: total.c + food.c * entry.servings,
-      f: total.f + food.f * entry.servings,
+      p: total.p + (food.p ?? 0) * entry.servings,
+      c: total.c + (food.c ?? 0) * entry.servings,
+      f: total.f + (food.f ?? 0) * entry.servings,
     };
   }, { kcal: 0, p: 0, c: 0, f: 0 });
 }
@@ -21,6 +21,10 @@ export function getDaySummary(store: Store, date: string) {
     target: calculate(store.profile),
     entries,
     totals: sumNutrition(entries),
+    incompleteNutrition: entries.some(entry => {
+      const food = entryFood(entry);
+      return !food || [food.p, food.c, food.f].some(value => value === null);
+    }),
     water: store.water[date] || 0,
     stepDay: store.steps[date],
     exercises,

@@ -28,6 +28,7 @@ export function MacroCard({ summary }: { summary: DaySummary }) {
           </div>
         ))}
       </div>
+      {summary.incompleteNutrition && <p className="field-help">สารอาหารยังไม่ครบทุกเมนู · วงแหวนรวมเฉพาะค่าที่ทราบ ไม่ได้หมายความว่ารายการที่เว้นว่างมี 0 กรัม</p>}
     </article>
   );
 }

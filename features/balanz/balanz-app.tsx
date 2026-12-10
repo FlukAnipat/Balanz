@@ -65,8 +65,9 @@ export function BalanzApp() {
             formatKcal={formatKcal} onAdd={addMeal} onRemove={removeFood}
             onCamera={() => open("camera")} onGoal={() => open("profile")}
             onUpdate={(id, servings) => dispatch({ type: "food/update-servings", id, servings })}
-            onQuickAdd={(foodId, selectedMeal) => {
-              dispatch({ type: "food/add", entries: [{ id: crypto.randomUUID(), date, meal: selectedMeal, foodId, servings: 1 }] });
+            onUpdateCustom={(id, servings, food) => dispatch({ type: "food/update-custom", id, servings, food })}
+            onQuickAdd={(food, selectedMeal) => {
+              dispatch({ type: "food/add", entries: [{ id: crypto.randomUUID(), date, meal: selectedMeal, ...food, servings: 1 }] });
               setMeal(selectedMeal); notify(`เพิ่มอาหาร 1 เสิร์ฟใน${selectedMeal}แล้ว`);
             }}
           />}

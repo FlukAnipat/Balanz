@@ -19,6 +19,8 @@ function readCSS(file) {
   const { BalanzApp } = loadSource("features/balanz/balanz-app");
   const { MoreDrawer } = loadSource("components/layout/more-drawer");
   const { FoodView } = loadSource("features/food/food-view");
+  const { FoodForm } = loadSource("features/food/components/food-form");
+  const { Dialog } = loadSource("components/ui/dialog");
   const { DesktopNavigation, Topbar } = loadSource("components/layout/app-navigation");
   const { getDaySummary } = loadSource("lib/diary");
   const { initialStore } = loadSource("lib/health");
@@ -27,6 +29,7 @@ function readCSS(file) {
   const fixtureEntries = [
     { id: "fixture-1", date: fixtureDate, meal: "มื้อเช้า", foodId: 5, servings: 2 },
     { id: "fixture-2", date: fixtureDate, meal: "มื้อกลางวัน", foodId: 1, servings: 1 },
+    { id: "fixture-custom", date: fixtureDate, meal: "ของว่าง", servings: 1.5, customFood: { name: "อาหารที่พิมพ์เองชื่อยาว".repeat(5), kcal: 220, p: null, c: null, f: 0 } },
   ];
   const noAction = () => {};
   const foodFixture = React.createElement("div", { className: "app" },
@@ -65,6 +68,8 @@ function readCSS(file) {
     signup: React.createElement(AuthProvider, null, React.createElement(AuthScreen, { initialMode: "signup" })),
     forgot: React.createElement(AuthProvider, null, React.createElement(AuthScreen, { initialMode: "forgot" })),
     dashboard: React.createElement(AuthProvider, null, React.createElement(BalanzApp)),
+    manualFood: React.createElement(AuthProvider, null, React.createElement(BalanzApp), React.createElement(Dialog, { title: "เพิ่มอาหาร", close: noAction },
+      React.createElement(FoodForm, { initialMeal: "มื้อเช้า", formatKcal: formatNumber, onSave: noAction }))),
     food: React.createElement(AuthProvider, null, foodFixture, React.createElement(MobileNavigation, { tab: "food", onTabChange: noAction, open: noAction, showDrawer: noAction, drawerOpen: false })),
     progress: React.createElement(AuthProvider, null, progressFixture),
     drawer: React.createElement(AuthProvider, null, React.createElement(BalanzApp), React.createElement(MoreDrawer, {

@@ -34,8 +34,8 @@ export function AppDialogs({ modal, store, summary, date, meal, setMeal, formatK
   return (
     <Dialog key={modal} title={MODAL_TITLES[modal]} close={close}>
       {modal === "account" && <AccountPanel/>}
-      {modal === "food" && <FoodForm initialMeal={meal} formatKcal={formatKcal} onSave={(foodId, selectedMeal, servings) => {
-        dispatch({ type: "food/add", entries: [{ id: crypto.randomUUID(), date, meal: selectedMeal, foodId, servings }] });
+      {modal === "food" && <FoodForm initialMeal={meal} formatKcal={formatKcal} onSave={(food, selectedMeal, servings) => {
+        dispatch({ type: "food/add", entries: [{ id: crypto.randomUUID(), date, meal: selectedMeal, ...food, servings }] });
         setMeal(selectedMeal);
         saved("บันทึกอาหารแล้ว");
       }}/>}

@@ -1,4 +1,5 @@
 import type { Store } from "./health";
+import { isCustomFood } from "./custom-food";
 
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === "object" && !Array.isArray(value));
 const finite = (value: unknown, min: number, max: number): value is number => typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
@@ -22,7 +23,10 @@ export function isValidStore(value: unknown): value is Store {
   if (typeof value.configured !== "boolean" || !Array.isArray(value.entries) || !Array.isArray(value.weights) || !Array.isArray(value.exercises) ||
     !record(value.water) || !record(value.steps)) return false;
   if (!value.entries.every(entry => record(entry) && id(entry.id) && validDate(entry.date) &&
-    meals.includes(String(entry.meal)) && Number.isInteger(entry.foodId) && finite(entry.foodId, 1, Number.MAX_SAFE_INTEGER) && finite(entry.servings, .25, 10))) return false;
+    meals.includes(String(entry.meal)) && finite(entry.servings, .25, 10) &&
+    (entry.customFood !== undefined
+      ? entry.foodId === undefined && isCustomFood(entry.customFood)
+      : Number.isInteger(entry.foodId) && finite(entry.foodId, 1, Number.MAX_SAFE_INTEGER)))) return false;
   if (!value.weights.every(weight => record(weight) && validDate(weight.date) && finite(weight.value, 30, 350))) return false;
   if (!value.exercises.every(exercise => record(exercise) && id(exercise.id) && validDate(exercise.date) && typeof exercise.name === "string" &&
     finite(exercise.minutes, 1, 480) && finite(exercise.kcal, 0, 100000))) return false;
